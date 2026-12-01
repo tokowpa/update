@@ -1,907 +1,338 @@
 <!DOCTYPE html>
-<html lang="id" class="light">
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
-    <meta name="description" content="Aplikasi web untuk membaca tulisan pada foto (OCR) secara lokal dan mendukung fitur Bagikan (Share) dari Android.">
-    <title>BacaFoto OCR - Ekstrak Teks dari Foto</title>
-
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                            900: '#1e3a8a',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- Tesseract.js v5 CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <!-- Dynamic Manifest Placeholder (akan diisi via JS Blob URL) -->
-    <link id="pwa-manifest" rel="manifest" href="">
-
-    <style>
-        /* Kustomisasi scrollbar halus */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        .dark ::-webkit-scrollbar-thumb {
-            background: #475569;
-        }
-        /* Animasi pulse halus untuk area drop */
-        .drag-active {
-            border-color: #2563eb !important;
-            background-color: rgba(37, 99, 235, 0.08) !important;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>BacaFoto OCR</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-brand-500 selection:text-white">
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
 
-    <!-- Header / Navbar -->
-    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
-                    <i data-lucide="scan-text" class="w-6 h-6"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg leading-tight tracking-tight text-slate-900 dark:text-white">BacaFoto <span class="text-brand-600 dark:text-brand-400">OCR</span></h1>
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Ekstrak Teks Instan & Privat</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <!-- Tombol Panduan Android Share -->
-                <button id="btn-guide" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-xs font-semibold" title="Cara Munculkan di Menu Share Android">
-                    <i data-lucide="smartphone" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
-                    <span class="hidden sm:inline">Panduan Android</span>
-                </button>
-
-                <!-- Tombol Install PWA (Muncul jika didukung browser) -->
-                <button id="btn-install-pwa" class="hidden px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5">
-                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                    <span>Pasang App</span>
-                </button>
-
-                <!-- Toggle Dark Mode -->
-                <button id="btn-theme" class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Ganti Tema">
-                    <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
-                    <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- Banner Info Singkat Share Android -->
-    <div id="android-tip-banner" class="bg-brand-50 dark:bg-brand-900/20 border-b border-brand-100 dark:border-brand-800/40 px-4 py-2.5">
-        <div class="max-w-3xl mx-auto flex items-center justify-between gap-3 text-xs">
-            <div class="flex items-center gap-2 text-brand-900 dark:text-brand-200">
-                <i data-lucide="share-2" class="w-4 h-4 shrink-0 text-brand-600 dark:text-brand-400"></i>
-                <span>Ingin baca tulisan langsung dari menu <b>Bagikan (Share)</b> Galeri Android? <button onclick="toggleModal('modal-guide', true)" class="underline font-semibold hover:text-brand-700">Lihat caranya</button>.</span>
-            </div>
-            <button onclick="document.getElementById('android-tip-banner').remove()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1" aria-label="Tutup banner">
-                <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-        </div>
+  <!-- Header -->
+  <header class="bg-blue-700 text-white px-4 py-3 shadow-md sticky top-0 z-10 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="text-xl font-bold tracking-tight">BacaFoto OCR</span>
     </div>
+    <span id="pwaStatus" class="text-xs bg-blue-800 px-2.5 py-1 rounded-full font-medium">Memeriksa SW...</span>
+  </header>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-6">
+  <main class="flex-1 max-w-xl w-full mx-auto p-3 space-y-3">
 
-        <!-- 1. Kartu Input Gambar (Upload, Kamera, Paste, Drag & Drop) -->
-        <section id="upload-section" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-            <div id="drop-zone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 sm:p-8 text-center transition-all cursor-pointer hover:border-brand-500 dark:hover:border-brand-500">
-                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-brand-50 dark:bg-slate-800 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-                    <i data-lucide="image-plus" class="w-7 h-7"></i>
-                </div>
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white mb-1">Pilih, Foto, atau Tempel Gambar</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-5">
-                    Seret foto ke sini, pilih dari galeri, ambil foto langsung, atau tekan <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 font-mono text-[10px]">Ctrl+V</kbd> untuk menempel gambar.
-                </p>
+    <!-- Banner Status Share -->
+    <div id="alertBox" class="hidden rounded-lg p-3 text-sm font-medium border"></div>
 
-                <!-- Tombol Aksi Input -->
-                <div class="flex flex-wrap items-center justify-center gap-3">
-                    <label for="file-input" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-sm font-medium shadow-sm shadow-brand-500/20 cursor-pointer transition-all flex items-center gap-2">
-                        <i data-lucide="folder-open" class="w-4 h-4"></i>
-                        <span>Pilih dari Galeri</span>
-                    </label>
-                    <input type="file" id="file-input" accept="image/*" class="hidden">
+    <!-- Input Foto Manual / Kamera -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 space-y-2.5">
+      <div class="grid grid-cols-2 gap-2">
+        <label class="flex items-center justify-center gap-1.5 bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-semibold py-2.5 px-3 rounded-lg cursor-pointer text-sm text-center shadow-sm">
+          <span>Pilih Galeri</span>
+          <input type="file" id="fileInput" accept="image/*" class="hidden" />
+        </label>
+        <label class="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-semibold py-2.5 px-3 rounded-lg cursor-pointer text-sm text-center shadow-sm">
+          <span>Ambil Kamera</span>
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" />
+        </label>
+      </div>
 
-                    <label for="camera-input" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 text-sm font-medium cursor-pointer transition-all flex items-center gap-2">
-                        <i data-lucide="camera" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
-                        <span>Ambil Foto</span>
-                    </label>
-                    <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden">
-                </div>
-            </div>
-        </section>
+      <!-- Pilihan Bahasa -->
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <label for="langSelect" class="text-xs font-semibold text-slate-600 uppercase">Bahasa Teks:</label>
+        <select id="langSelect" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          <option value="ind+eng" selected>Indonesia + Inggris</option>
+          <option value="ind">Indonesia Saja</option>
+          <option value="eng">Inggris Saja</option>
+          <option value="ara">Arab</option>
+          <option value="jpn">Jepang</option>
+        </select>
+      </div>
+    </section>
 
-        <!-- 2. Bagian Pratinjau Gambar & Kontrol Pemrosesan (Tersembunyi sebelum ada gambar) -->
-        <section id="workspace-section" class="hidden space-y-6">
-            
-            <!-- Kartu Pratinjau & Alat Edit -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold flex items-center gap-2">
-                        <i data-lucide="image" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
-                        <span>Pratinjau & Optimasi Gambar</span>
-                    </h3>
-                    <button id="btn-reset-image" class="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        <span>Ganti Foto</span>
-                    </button>
-                </div>
-
-                <!-- Container Canvas Pratinjau -->
-                <div class="relative w-full bg-slate-100 dark:bg-slate-950 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 flex items-center justify-center min-h-[200px] max-h-[420px]">
-                    <canvas id="preview-canvas" class="max-w-full max-h-[420px] object-contain transition-all"></canvas>
-                </div>
-
-                <!-- Toolbar Pemrosesan Gambar -->
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button id="btn-rotate" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors" title="Putar 90 Derajat">
-                            <i data-lucide="rotate-cw" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
-                            <span>Putar 90°</span>
-                        </button>
-
-                        <button id="btn-filter-bw" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors" title="Tingkatkan kontras hitam-putih agar teks lebih jelas terbaca">
-                            <i data-lucide="contrast" class="w-4 h-4 text-slate-600 dark:text-slate-300"></i>
-                            <span>Kontras Tinggi (B&W)</span>
-                        </button>
-                    </div>
-
-                    <!-- Pemilih Bahasa OCR -->
-                    <div class="flex items-center gap-2 w-full sm:w-auto">
-                        <label for="ocr-lang" class="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">Bahasa Teks:</label>
-                        <select id="ocr-lang" class="flex-1 sm:flex-initial bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500">
-                            <option value="ind+eng" selected>Indonesia + Inggris (Rekomendasi)</option>
-                            <option value="ind">Bahasa Indonesia Saja</option>
-                            <option value="eng">Bahasa Inggris Saja</option>
-                            <option value="ara">Bahasa Arab (العربية)</option>
-                            <option value="jpn">Bahasa Jepang (日本語)</option>
-                            <option value="chi_sim">Bahasa Mandarin (简体中文)</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Tombol Mulai Scan OCR -->
-                <button id="btn-scan" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-md shadow-brand-500/25 flex items-center justify-center gap-2 transition-all">
-                    <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    <span>Baca Tulisan Sekarang</span>
-                </button>
-
-                <!-- Progress Bar Pemindaian -->
-                <div id="progress-container" class="hidden space-y-2 pt-2">
-                    <div class="flex items-center justify-between text-xs font-medium">
-                        <span id="progress-status" class="text-brand-600 dark:text-brand-400 flex items-center gap-1.5">
-                            <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
-                            <span>Menyiapkan mesin OCR...</span>
-                        </span>
-                        <span id="progress-percent" class="font-mono text-slate-600 dark:text-slate-300">0%</span>
-                    </div>
-                    <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div id="progress-bar" class="h-full bg-brand-600 rounded-full transition-all duration-200" style="width: 0%"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 3. Kartu Hasil Teks OCR -->
-            <div id="result-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <h3 class="text-sm font-semibold flex items-center gap-2">
-                            <i data-lucide="file-text" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
-                            <span>Hasil Pembacaan Teks</span>
-                        </h3>
-                        <span id="char-count" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium">0 karakter</span>
-                    </div>
-
-                    <!-- Tombol Bersihkan Teks -->
-                    <button id="btn-clear-text" class="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300">
-                        Kosongkan
-                    </button>
-                </div>
-
-                <!-- Textarea Hasil (Dapat Diedit) -->
-                <div class="relative">
-                    <textarea id="ocr-output" rows="7" placeholder="Hasil teks dari foto akan muncul di sini. Anda juga bisa langsung mengedit atau merapikan teks sebelum menyalinnya..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-sm leading-relaxed text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"></textarea>
-                </div>
-
-                <!-- Tombol Aksi Cepat -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <!-- Salin Teks -->
-                    <button id="btn-copy" class="py-2.5 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-all">
-                        <i data-lucide="copy" class="w-4 h-4"></i>
-                        <span>Salin Teks</span>
-                    </button>
-
-                    <!-- Bagikan Teks (Web Share API) -->
-                    <button id="btn-share-text" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-all">
-                        <i data-lucide="share-2" class="w-4 h-4"></i>
-                        <span>Bagikan</span>
-                    </button>
-
-                    <!-- Baca Suara (TTS) -->
-                    <button id="btn-tts" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
-                        <i data-lucide="volume-2" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
-                        <span id="tts-label">Baca Suara</span>
-                    </button>
-
-                    <!-- Unduh .TXT -->
-                    <button id="btn-download" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
-                        <i data-lucide="file-down" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
-                        <span>Unduh .TXT</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Catatan Privasi -->
-        <footer class="text-center text-xs text-slate-400 dark:text-slate-500 pt-2 pb-8 space-y-1">
-            <p class="flex items-center justify-center gap-1.5">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                <span>100% Privat: Semua proses pembacaan foto dilakukan langsung di perangkat Anda.</span>
-            </p>
-            <p>Mendukung Web Share Target API untuk integrasi menu Bagikan di Android.</p>
-        </footer>
-    </main>
-
-    <!-- Modal Panduan Pemasangan & Share Target Android -->
-    <div id="modal-guide" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-brand-100 dark:bg-brand-900/40 text-brand-600 dark:text-brand-400 flex items-center justify-center">
-                        <i data-lucide="smartphone" class="w-4 h-4"></i>
-                    </div>
-                    <h3 class="font-bold text-base text-slate-900 dark:text-white">Cara Muncul di Menu 'Share' Android</h3>
-                </div>
-                <button onclick="toggleModal('modal-guide', false)" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                <p>Agar <b>BacaFoto OCR</b> muncul saat Anda menekan tombol <b>Bagikan (Share)</b> di Galeri, WhatsApp, atau aplikasi foto lainnya di Android:</p>
-                
-                <ol class="list-decimal list-inside space-y-2.5 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-                    <li>Buka halaman ini menggunakan browser <b>Google Chrome</b> di HP Android Anda (pastikan diakses melalui protokol <code class="text-brand-600 dark:text-brand-400 font-mono">https://</code>).</li>
-                    <li>Ketuk ikon <b>titik tiga (⋮)</b> di pojok kanan atas Chrome.</li>
-                    <li>Pilih menu <b>"Tambahkan ke Layar utama" (Add to Home screen)</b> atau <b>"Instal aplikasi"</b>.</li>
-                    <li>Setelah terpasang sebagai aplikasi (WebAPK), buka Galeri foto Anda, pilih foto berisi tulisan, ketuk <b>Bagikan (Share)</b>, lalu pilih <b>BacaFoto OCR</b>!</li>
-                </ol>
-
-                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 text-amber-800 dark:text-amber-200 text-xs flex gap-2">
-                    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
-                    <span><b>Catatan Teknis:</b> Sistem Android mewajibkan aplikasi PWA di-hosting pada domain HTTPS publik agar fitur <i>Web Share Target</i> didaftarkan ke sistem operasi Android.</span>
-                </div>
-            </div>
-
-            <div class="pt-2 flex justify-end">
-                <button onclick="toggleModal('modal-guide', false)" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors">
-                    Mengerti
-                </button>
-            </div>
+    <!-- Pratinjau & Olah Gambar -->
+    <section id="previewSection" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-3 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pratinjau Gambar</span>
+        <div class="flex gap-1.5">
+          <button type="button" id="rotateLeftBtn" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-300">↺ 90°</button>
+          <button type="button" id="rotateRightBtn" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-300">↻ 90°</button>
+          <button type="button" id="contrastBtn" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-300">Kontras B&W</button>
+          <button type="button" id="resetImgBtn" class="px-2.5 py-1 text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-md border border-rose-200">Reset</button>
         </div>
-    </div>
+      </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
-        <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-2.5 rounded-full shadow-lg border border-slate-700 flex items-center gap-2 text-xs font-medium">
-            <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-            <span id="toast-message">Pesan notifikasi</span>
+      <div class="bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center max-h-72">
+        <canvas id="imageCanvas" class="max-h-72 w-auto object-contain"></canvas>
+      </div>
+
+      <button type="button" id="scanBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-2.5 rounded-lg shadow-sm text-sm">
+        Baca Tulisan Sekarang
+      </button>
+
+      <!-- Progress Bar -->
+      <div id="progressWrap" class="hidden space-y-1">
+        <div class="flex justify-between text-xs font-semibold text-slate-600">
+          <span id="progressText">Memproses gambar...</span>
+          <span id="progressPercent">0%</span>
         </div>
-    </div>
+        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+          <div id="progressBar" class="bg-blue-700 h-2 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
 
-    <script>
-        // Inisialisasi ikon Lucide
-        lucide.createIcons();
+    <!-- Hasil Teks OCR -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <label for="resultText" class="text-xs font-bold uppercase tracking-wider text-slate-500">Hasil Pembacaan Teks</label>
+        <span id="charCount" class="text-xs font-medium text-slate-400">0 karakter</span>
+      </div>
 
-        // ==========================================
-        // 1. KONFIGURASI PWA MANIFEST & SERVICE WORKER (WEB SHARE TARGET)
-        // ==========================================
-        function setupPWA() {
-            const currentUrl = window.location.href.split('?')[0].split('#')[0];
-            
-            // Membuat ikon SVG dinamis untuk manifest
-            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2563eb"/><path d="M144 160h224M144 256h224M144 352h144" stroke="#ffffff" stroke-width="40" stroke-linecap="round"/></svg>`;
-            const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+      <textarea id="resultText" rows="8" placeholder="Teks hasil pembacaan foto akan muncul otomatis di sini..." class="w-full border border-slate-300 rounded-lg p-3 text-base text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
 
-            // Konfigurasi Web App Manifest lengkap dengan share_target
-            const manifest = {
-                name: "BacaFoto OCR - Ekstrak Teks",
-                short_name: "BacaFoto OCR",
-                description: "Baca dan salin tulisan dari foto secara instan",
-                start_url: currentUrl,
-                scope: currentUrl,
-                display: "standalone",
-                background_color: "#0f172a",
-                theme_color: "#2563eb",
-                icons: [
-                    { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-                    { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-                ],
-                share_target: {
-                    action: currentUrl,
-                    method: "POST",
-                    enctype: "multipart/form-data",
-                    params: {
-                        title: "title",
-                        text: "text",
-                        url: "url",
-                        files: [
-                            {
-                                name: "shared_image",
-                                accept: ["image/*", ".jpg", ".jpeg", ".png", ".webp"]
-                            }
-                        ]
-                    }
-                }
-            };
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" id="copyBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 px-2 rounded-lg text-xs shadow-sm">
+          Salin Teks
+        </button>
+        <button type="button" id="shareBtn" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-2 rounded-lg text-xs shadow-sm">
+          Bagikan Teks
+        </button>
+        <button type="button" id="clearBtn" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 px-2 rounded-lg text-xs">
+          Hapus
+        </button>
+      </div>
+    </section>
 
-            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-            const manifestUrl = URL.createObjectURL(manifestBlob);
-            document.getElementById('pwa-manifest').setAttribute('href', manifestUrl);
+  </main>
 
-            // Daftarkan Service Worker inline untuk mencegat request POST dari Android Web Share Target
-            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-                const swCode = `
-                    const CACHE_NAME = 'bacafoto-share-v1';
-                    
-                    self.addEventListener('install', (event) => {
-                        self.skipWaiting();
-                    });
+  <script>
+    const CACHE_NAME = 'bacafoto-share-cache-v1';
+    const SHARED_IMAGE_KEY = '/shared-photo-data';
 
-                    self.addEventListener('activate', (event) => {
-                        event.waitUntil(self.clients.claim());
-                    });
+    const pwaStatus = document.getElementById('pwaStatus');
+    const alertBox = document.getElementById('alertBox');
+    const fileInput = document.getElementById('fileInput');
+    const cameraInput = document.getElementById('cameraInput');
+    const langSelect = document.getElementById('langSelect');
+    const previewSection = document.getElementById('previewSection');
+    const imageCanvas = document.getElementById('imageCanvas');
+    const ctx = imageCanvas.getContext('2d');
+    const scanBtn = document.getElementById('scanBtn');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressText = document.getElementById('progressText');
+    const progressPercent = document.getElementById('progressPercent');
+    const progressBar = document.getElementById('progressBar');
+    const resultText = document.getElementById('resultText');
+    const charCount = document.getElementById('charCount');
 
-                    self.addEventListener('fetch', (event) => {
-                        const url = new URL(event.request.url);
-                        // Tangkap POST request dari Android Share Target
-                        if (event.request.method === 'POST') {
-                            event.respondWith((async () => {
-                                try {
-                                    const formData = await event.request.formData();
-                                    const imageFile = formData.get('shared_image');
-                                    
-                                    if (imageFile) {
-                                        const cache = await caches.open(CACHE_NAME);
-                                        await cache.put('/shared-image-temp', new Response(imageFile, {
-                                            headers: { 'Content-Type': imageFile.type }
-                                        }));
-                                    }
-                                    return Response.redirect(url.pathname + '?shared=true', 303);
-                                } catch (err) {
-                                    return Response.redirect(url.pathname, 303);
-                                }
-                            })());
-                        }
-                    });
-                `;
-                const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                const swUrl = URL.createObjectURL(swBlob);
-                navigator.serviceWorker.register(swUrl).catch(() => {
-                    // Di lingkungan sandbox/blob SW mungkin dibatasi, tetap aman diabaikan
-                });
-            }
+    let originalImage = null;
+    let rotation = 0;
+    let highContrast = false;
+
+    function showAlert(message, type = 'info') {
+      const styles = {
+        info: 'bg-blue-50 text-blue-800 border-blue-200',
+        success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        error: 'bg-rose-50 text-rose-800 border-rose-200'
+      };
+      alertBox.className = `rounded-lg p-3 text-sm font-medium border ${styles[type] || styles.info}`;
+      alertBox.textContent = message;
+      alertBox.classList.remove('hidden');
+    }
+
+    // 1. Registrasi Service Worker
+    async function registerSW() {
+      if ('serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+          pwaStatus.textContent = reg.active ? 'Siap Share Android' : 'SW Terdaftar';
+        } catch (err) {
+          pwaStatus.textContent = 'SW Gagal';
+          showAlert('Service Worker gagal dimuat. Pastikan diakses via HTTPS.', 'error');
         }
+      } else {
+        pwaStatus.textContent = 'Browser Tidak Dukung SW';
+      }
+    }
 
-        // Cek apakah halaman dibuka dari hasil Share Android
-        async function checkSharedImage() {
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('shared') === 'true' && 'caches' in window) {
-                try {
-                    const cache = await caches.open('bacafoto-share-v1');
-                    const response = await cache.match('/shared-image-temp');
-                    if (response) {
-                        const blob = await response.blob();
-                        await cache.delete('/shared-image-temp');
-                        // Bersihkan parameter URL
-                        window.history.replaceState({}, document.title, window.location.pathname);
-                        showToast('Foto diterima dari menu Bagikan!', 'check-circle-2');
-                        loadImageFile(blob, true); // Langsung proses & scan otomatis
-                    }
-                } catch (e) {
-                    console.error('Gagal membaca gambar yang dibagikan:', e);
-                }
-            }
+    // 2. Render Gambar ke Canvas
+    function renderCanvas() {
+      if (!originalImage) return;
+      const isSwapped = rotation % 180 !== 0;
+      const targetW = isSwapped ? originalImage.height : originalImage.width;
+      const targetH = isSwapped ? originalImage.width : originalImage.height;
+
+      imageCanvas.width = targetW;
+      imageCanvas.height = targetH;
+
+      ctx.save();
+      ctx.translate(targetW / 2, targetH / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.drawImage(originalImage, -originalImage.width / 2, -originalImage.height / 2);
+      ctx.restore();
+
+      if (highContrast) {
+        const imgData = ctx.getImageData(0, 0, targetW, targetH);
+        const data = imgData.data;
+        for (let i = 0; i < data.length; i += 4) {
+          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const bw = gray > 135 ? 255 : 0;
+          data[i] = data[i + 1] = data[i + 2] = bw;
         }
+        ctx.putImageData(imgData, 0, 0);
+      }
+    }
 
-        // Event Install PWA Prompt
-        let deferredPrompt;
-        const btnInstallPwa = document.getElementById('btn-install-pwa');
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            btnInstallPwa.classList.remove('hidden');
-        });
+    // 3. Muat Blob/File Gambar & Otomatis Scan
+    function loadImageFromBlob(blob, autoScan = true) {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        originalImage = img;
+        rotation = 0;
+        highContrast = false;
+        previewSection.classList.remove('hidden');
+        renderCanvas();
+        URL.revokeObjectURL(url);
+        if (autoScan) runOCR();
+      };
+      img.src = url;
+    }
 
-        btnInstallPwa.addEventListener('click', async () => {
-            if (!deferredPrompt) return;
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            if (outcome === 'accepted') {
-                btnInstallPwa.classList.add('hidden');
+    // 4. Jalankan Tesseract OCR
+    async function runOCR() {
+      if (!originalImage) return;
+      scanBtn.disabled = true;
+      scanBtn.classList.add('opacity-60');
+      progressWrap.classList.remove('hidden');
+      progressBar.style.width = '10%';
+      progressPercent.textContent = '10%';
+      progressText.textContent = 'Menyiapkan mesin pembaca...';
+
+      try {
+        const dataUrl = imageCanvas.toDataURL('image/png');
+        const lang = langSelect.value;
+
+        const worker = await Tesseract.createWorker(lang, 1, {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round(m.progress * 100);
+              progressBar.style.width = `${pct}%`;
+              progressPercent.textContent = `${pct}%`;
+              progressText.textContent = 'Membaca tulisan...';
             }
-            deferredPrompt = null;
+          }
         });
 
-        // ==========================================
-        // 2. STATE & ELEMEN DOM
-        // ==========================================
-        let originalImage = null;
-        let currentRotation = 0; // 0, 90, 180, 270
-        let isHighContrast = false;
-        let isScanning = false;
-        let isSpeaking = false;
+        const { data: { text } } = await worker.recognize(dataUrl);
+        await worker.terminate();
 
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('file-input');
-        const cameraInput = document.getElementById('camera-input');
-        const uploadSection = document.getElementById('upload-section');
-        const workspaceSection = document.getElementById('workspace-section');
-        const previewCanvas = document.getElementById('preview-canvas');
-        const ctx = previewCanvas.getContext('2d');
+        const cleanText = text.trim();
+        resultText.value = cleanText || '(Tidak ada tulisan yang terdeteksi pada foto)';
+        updateCharCount();
+        showAlert('Pembacaan selesai!', 'success');
+      } catch (err) {
+        showAlert('Gagal membaca foto: ' + err.message, 'error');
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.classList.remove('opacity-60');
+        progressWrap.classList.add('hidden');
+      }
+    }
 
-        const btnRotate = document.getElementById('btn-rotate');
-        const btnFilterBw = document.getElementById('btn-filter-bw');
-        const btnResetImage = document.getElementById('btn-reset-image');
-        const btnScan = document.getElementById('btn-scan');
-        const ocrLangSelect = document.getElementById('ocr-lang');
+    // 5. Cek Foto dari Cache Hasil Android Share
+    async function checkSharedPhoto() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('share_error')) {
+        showAlert('Terjadi kesalahan saat menerima foto yang dibagikan.', 'error');
+        return;
+      }
 
-        const progressContainer = document.getElementById('progress-container');
-        const progressStatus = document.getElementById('progress-status');
-        const progressPercent = document.getElementById('progress-percent');
-        const progressBar = document.getElementById('progress-bar');
-
-        const ocrOutput = document.getElementById('ocr-output');
-        const charCount = document.getElementById('char-count');
-        const btnCopy = document.getElementById('btn-copy');
-        const btnShareText = document.getElementById('btn-share-text');
-        const btnTts = document.getElementById('btn-tts');
-        const ttsLabel = document.getElementById('tts-label');
-        const btnDownload = document.getElementById('btn-download');
-        const btnClearText = document.getElementById('btn-clear-text');
-
-        // ==========================================
-        // 3. PENANGANAN INPUT GAMBAR (UPLOAD, DROP, PASTE)
-        // ==========================================
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files[0]) {
-                loadImageFile(e.target.files[0]);
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          const response = await cache.match(SHARED_IMAGE_KEY);
+          if (response) {
+            const blob = await response.blob();
+            await cache.delete(SHARED_IMAGE_KEY);
+            if (params.has('shared')) {
+              window.history.replaceState({}, document.title, './index.html');
             }
-        });
-
-        cameraInput.addEventListener('change', (e) => {
-            if (e.target.files && e.target.files[0]) {
-                loadImageFile(e.target.files[0]);
-            }
-        });
-
-        // Drag and Drop
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-            });
-        });
-
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-active'));
-        });
-
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-active'));
-        });
-
-        dropZone.addEventListener('drop', (e) => {
-            const files = e.dataTransfer.files;
-            if (files && files[0] && files[0].type.startsWith('image/')) {
-                loadImageFile(files[0]);
-            } else {
-                showToast('Harap seret file gambar yang valid.', 'alert-circle');
-            }
-        });
-
-        // Paste dari Clipboard (Ctrl+V)
-        window.addEventListener('paste', (e) => {
-            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
-            for (let item of items) {
-                if (item.type.indexOf('image') !== -1) {
-                    const blob = item.getAsFile();
-                    showToast('Gambar ditempel dari clipboard!', 'clipboard-check');
-                    loadImageFile(blob);
-                    break;
-                }
-            }
-        });
-
-        // Memuat file gambar ke objek Image & Canvas
-        function loadImageFile(file, autoScan = false) {
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                const img = new Image();
-                img.onload = () => {
-                    originalImage = img;
-                    currentRotation = 0;
-                    isHighContrast = false;
-                    updateFilterButtonUI();
-                    renderCanvas();
-
-                    // Tampilkan workspace
-                    uploadSection.classList.add('hidden');
-                    workspaceSection.classList.remove('hidden');
-
-                    if (autoScan) {
-                        runOCR();
-                    }
-                };
-                img.src = event.target.result;
-            };
-            reader.readAsDataURL(file);
+            showAlert('Foto dari menu Bagikan Android diterima! Sedang membaca...', 'info');
+            loadImageFromBlob(blob, true);
+          }
+        } catch (err) {
+          console.error('Gagal membaca cache share:', err);
         }
+      }
+    }
 
-        // Merender gambar ke canvas dengan rotasi & filter kontras
-        function renderCanvas() {
-            if (!originalImage) return;
+    function updateCharCount() {
+      charCount.textContent = `${resultText.value.length} karakter`;
+    }
 
-            const isVertical = currentRotation === 90 || currentRotation === 270;
-            const targetWidth = isVertical ? originalImage.height : originalImage.width;
-            const targetHeight = isVertical ? originalImage.width : originalImage.height;
+    // Event Listeners
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files?.[0]) loadImageFromBlob(e.target.files[0], true);
+    });
 
-            // Batasi dimensi maksimal agar performa OCR cepat & tidak berat di HP
-            const maxDim = 2000;
-            let scale = 1;
-            if (targetWidth > maxDim || targetHeight > maxDim) {
-                scale = Math.min(maxDim / targetWidth, maxDim / targetHeight);
-            }
+    cameraInput.addEventListener('change', (e) => {
+      if (e.target.files?.[0]) loadImageFromBlob(e.target.files[0], true);
+    });
 
-            previewCanvas.width = Math.round(targetWidth * scale);
-            previewCanvas.height = Math.round(targetHeight * scale);
+    document.getElementById('rotateLeftBtn').addEventListener('click', () => {
+      rotation = (rotation - 90 + 360) % 360;
+      renderCanvas();
+    });
 
-            ctx.save();
-            ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    document.getElementById('rotateRightBtn').addEventListener('click', () => {
+      rotation = (rotation + 90) % 360;
+      renderCanvas();
+    });
 
-            // Terapkan filter grayscale + kontras tinggi jika aktif
-            if (isHighContrast) {
-                ctx.filter = 'grayscale(100%) contrast(175%) brightness(105%)';
-            } else {
-                ctx.filter = 'none';
-            }
+    document.getElementById('contrastBtn').addEventListener('click', () => {
+      highContrast = !highContrast;
+      renderCanvas();
+    });
 
-            // Translasi ke tengah canvas untuk rotasi
-            ctx.translate(previewCanvas.width / 2, previewCanvas.height / 2);
-            ctx.rotate((currentRotation * Math.PI) / 180);
+    document.getElementById('resetImgBtn').addEventListener('click', () => {
+      rotation = 0;
+      highContrast = false;
+      renderCanvas();
+    });
 
-            const drawW = originalImage.width * scale;
-            const drawH = originalImage.height * scale;
-            ctx.drawImage(originalImage, -drawW / 2, -drawH / 2, drawW, drawH);
-            ctx.restore();
-        }
+    scanBtn.addEventListener('click', runOCR);
+    resultText.addEventListener('input', updateCharCount);
 
-        // Kontrol Rotasi & Filter
-        btnRotate.addEventListener('click', () => {
-            currentRotation = (currentRotation + 90) % 360;
-            renderCanvas();
-        });
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      if (!resultText.value) return;
+      await navigator.clipboard.writeText(resultText.value);
+      showAlert('Teks berhasil disalin ke clipboard.', 'success');
+    });
 
-        btnFilterBw.addEventListener('click', () => {
-            isHighContrast = !isHighContrast;
-            updateFilterButtonUI();
-            renderCanvas();
-        });
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      if (!resultText.value) return;
+      if (navigator.share) {
+        await navigator.share({ title: 'Hasil BacaFoto OCR', text: resultText.value });
+      } else {
+        await navigator.clipboard.writeText(resultText.value);
+        showAlert('Fitur share tidak didukung, teks otomatis disalin.', 'info');
+      }
+    });
 
-        function updateFilterButtonUI() {
-            if (isHighContrast) {
-                btnFilterBw.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-800', 'dark:text-slate-100');
-                btnFilterBw.classList.add('bg-brand-600', 'text-white');
-            } else {
-                btnFilterBw.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-800', 'dark:text-slate-100');
-                btnFilterBw.classList.remove('bg-brand-600', 'text-white');
-            }
-        }
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      resultText.value = '';
+      updateCharCount();
+      alertBox.classList.add('hidden');
+    });
 
-        btnResetImage.addEventListener('click', () => {
-            originalImage = null;
-            fileInput.value = '';
-            cameraInput.value = '';
-            workspaceSection.classList.add('hidden');
-            uploadSection.classList.remove('hidden');
-            progressContainer.classList.add('hidden');
-        });
-
-        // ==========================================
-        // 4. MESIN OCR (TESSERACT.JS)
-        // ==========================================
-        btnScan.addEventListener('click', runOCR);
-
-        async function runOCR() {
-            if (!originalImage || isScanning) return;
-
-            isScanning = true;
-            btnScan.disabled = true;
-            btnScan.classList.add('opacity-60', 'cursor-not-allowed');
-            progressContainer.classList.remove('hidden');
-            updateProgress('Memuat mesin OCR...', 5);
-
-            const selectedLang = ocrLangSelect.value;
-
-            try {
-                // Konversi canvas yang sudah diedit/diputar ke data URL
-                const imageDataUrl = previewCanvas.toDataURL('image/png');
-
-                const worker = await Tesseract.createWorker(selectedLang, 1, {
-                    logger: m => {
-                        if (m.status === 'loading tesseract core') {
-                            updateProgress('Memuat inti Tesseract...', Math.round(m.progress * 30));
-                        } else if (m.status === 'initializing tesseract') {
-                            updateProgress('Inisialisasi mesin...', 35);
-                        } else if (m.status === 'loading language traineddata') {
-                            updateProgress('Mengunduh kamus bahasa...', 40 + Math.round(m.progress * 30));
-                        } else if (m.status === 'recognizing text') {
-                            updateProgress('Membaca tulisan pada foto...', 70 + Math.round(m.progress * 30));
-                        }
-                    }
-                });
-
-                const { data: { text } } = await worker.recognize(imageDataUrl);
-                await worker.terminate();
-
-                const cleanedText = text.trim();
-                ocrOutput.value = cleanedText;
-                updateCharCount();
-
-                if (cleanedText.length > 0) {
-                    showToast('Teks berhasil dibaca!', 'sparkles');
-                    // Scroll halus ke bagian hasil di layar kecil
-                    document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                } else {
-                    showToast('Tidak ditemukan tulisan yang jelas pada foto.', 'alert-triangle');
-                }
-
-            } catch (error) {
-                console.error('OCR Error:', error);
-                showToast('Terjadi kesalahan saat membaca gambar. Periksa koneksi internet untuk memuat bahasa.', 'x-circle');
-            } finally {
-                isScanning = false;
-                btnScan.disabled = false;
-                btnScan.classList.remove('opacity-60', 'cursor-not-allowed');
-                setTimeout(() => {
-                    progressContainer.classList.add('hidden');
-                }, 800);
-            }
-        }
-
-        function updateProgress(label, percent) {
-            progressStatus.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>${label}</span>`;
-            lucide.createIcons();
-            progressPercent.textContent = `${percent}%`;
-            progressBar.style.width = `${percent}%`;
-        }
-
-        // ==========================================
-        // 5. AKSI CEPAT HASIL TEKS (SALIN, SHARE, TTS, UNDUH)
-        // ==========================================
-        ocrOutput.addEventListener('input', updateCharCount);
-
-        function updateCharCount() {
-            const len = ocrOutput.value.length;
-            charCount.textContent = `${len} karakter`;
-        }
-
-        btnClearText.addEventListener('click', () => {
-            ocrOutput.value = '';
-            updateCharCount();
-        });
-
-        // Salin Teks (Menggunakan fallback document.execCommand agar aman di iframe/Android)
-        btnCopy.addEventListener('click', () => {
-            const text = ocrOutput.value;
-            if (!text.trim()) {
-                showToast('Belum ada teks untuk disalin.', 'info');
-                return;
-            }
-
-            ocrOutput.select();
-            ocrOutput.setSelectionRange(0, 99999);
-            try {
-                document.execCommand('copy');
-                window.getSelection().removeAllRanges();
-                showToast('Teks berhasil disalin!', 'check-circle-2');
-            } catch (err) {
-                showToast('Gagal menyalin teks.', 'x-circle');
-            }
-        });
-
-        // Bagikan Teks via Web Share API
-        btnShareText.addEventListener('click', async () => {
-            const text = ocrOutput.value.trim();
-            if (!text) {
-                showToast('Belum ada teks untuk dibagikan.', 'info');
-                return;
-            }
-
-            if (navigator.share) {
-                try {
-                    await navigator.share({
-                        title: 'Hasil Teks BacaFoto OCR',
-                        text: text
-                    });
-                } catch (err) {
-                    if (err.name !== 'AbortError') {
-                        showToast('Gagal membuka menu berbagi.', 'x-circle');
-                    }
-                }
-            } else {
-                // Fallback jika browser desktop tidak mendukung Web Share API
-                btnCopy.click();
-                showToast('Browser tidak mendukung Share langsung. Teks telah disalin!', 'info');
-            }
-        });
-
-        // Text-to-Speech (Baca dengan Suara)
-        btnTts.addEventListener('click', () => {
-            const text = ocrOutput.value.trim();
-            if (!text) {
-                showToast('Tidak ada teks untuk dibacakan.', 'info');
-                return;
-            }
-
-            if (!('speechSynthesis' in window)) {
-                showToast('Browser Anda tidak mendukung fitur suara.', 'x-circle');
-                return;
-            }
-
-            if (isSpeaking) {
-                window.speechSynthesis.cancel();
-                resetTtsUI();
-                return;
-            }
-
-            const utterance = new SpeechSynthesisUtterance(text);
-            // Sesuaikan bahasa suara
-            const langMap = {
-                'ind+eng': 'id-ID',
-                'ind': 'id-ID',
-                'eng': 'en-US',
-                'ara': 'ar-SA',
-                'jpn': 'ja-JP',
-                'chi_sim': 'zh-CN'
-            };
-            utterance.lang = langMap[ocrLangSelect.value] || 'id-ID';
-            utterance.rate = 0.95;
-
-            utterance.onstart = () => {
-                isSpeaking = true;
-                ttsLabel.textContent = 'Hentikan';
-                btnTts.classList.add('bg-rose-100', 'text-rose-700', 'dark:bg-rose-900/40', 'dark:text-rose-300');
-            };
-
-            utterance.onend = resetTtsUI;
-            utterance.onerror = resetTtsUI;
-
-            window.speechSynthesis.speak(utterance);
-        });
-
-        function resetTtsUI() {
-            isSpeaking = false;
-            ttsLabel.textContent = 'Baca Suara';
-            btnTts.classList.remove('bg-rose-100', 'text-rose-700', 'dark:bg-rose-900/40', 'dark:text-rose-300');
-        }
-
-        // Unduh sebagai .TXT
-        btnDownload.addEventListener('click', () => {
-            const text = ocrOutput.value;
-            if (!text.trim()) {
-                showToast('Belum ada teks untuk diunduh.', 'info');
-                return;
-            }
-
-            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const timestamp = new Date().toISOString().slice(0, 10);
-            a.href = url;
-            a.download = `Hasil-OCR-${timestamp}.txt`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('File .TXT berhasil diunduh!', 'file-check');
-        });
-
-        // ==========================================
-        // 6. UI HELPERS (TEMA, MODAL, TOAST)
-        // ==========================================
-        const btnTheme = document.getElementById('btn-theme');
-        btnTheme.addEventListener('click', () => {
-            document.documentElement.classList.toggle('dark');
-            const isDark = document.documentElement.classList.contains('dark');
-            localStorage.setItem('bacafoto-theme', isDark ? 'dark' : 'light');
-        });
-
-        // Muat preferensi tema tersimpan
-        if (localStorage.getItem('bacafoto-theme') === 'dark' || 
-            (!localStorage.getItem('bacafoto-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        }
-
-        document.getElementById('btn-guide').addEventListener('click', () => toggleModal('modal-guide', true));
-
-        function toggleModal(modalId, show) {
-            const modal = document.getElementById(modalId);
-            if (show) {
-                modal.classList.remove('hidden');
-            } else {
-                modal.classList.add('hidden');
-            }
-        }
-
-        // Tutup modal jika klik di luar area kartu
-        document.getElementById('modal-guide').addEventListener('click', (e) => {
-            if (e.target.id === 'modal-guide') {
-                toggleModal('modal-guide', false);
-            }
-        });
-
-        let toastTimeout;
-        function showToast(message, iconName = 'check-circle-2') {
-            const toast = document.getElementById('toast');
-            const toastMessage = document.getElementById('toast-message');
-            const toastIcon = document.getElementById('toast-icon');
-
-            toastMessage.textContent = message;
-            toastIcon.setAttribute('data-lucide', iconName);
-            lucide.createIcons();
-
-            toast.classList.remove('opacity-0', 'translate-y-4');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-4');
-            }, 3000);
-        }
-
-        // Jalankan inisialisasi saat halaman dimuat
-        window.addEventListener('DOMContentLoaded', () => {
-            setupPWA();
-            checkSharedImage();
-        });
-    </script>
+    // Inisialisasi saat halaman dimuat & saat kembali fokus
+    window.addEventListener('load', async () => {
+      await registerSW();
+      await checkSharedPhoto();
+    });
+    window.addEventListener('focus', checkSharedPhoto);
+  </script>
 </body>
 </html>
