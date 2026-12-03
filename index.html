@@ -2,337 +2,2167 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1d4ed8" />
-  <title>BacaFoto OCR</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#F2F6FF" />
+  <title>KasirCeria â€” Aplikasi Kasir Android Claymorphism</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dexie@3.2.4/dist/dexie.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #EEF3FF;
+      --clay-surface: #FFFFFF;
+      --clay-blue: #4F8BFF;
+      --clay-mint: #25C998;
+      --clay-coral: #FF6B7A;
+      --clay-yellow: #FFB830;
+      --clay-purple: #8E6BFF;
+      --text-main: #252E4A;
+      --text-muted: #6E7A9B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 12% 10%, #FFE8F3 0%, transparent 38%),
+                  radial-gradient(circle at 90% 18%, #DFF5FF 0%, transparent 40%),
+                  radial-gradient(circle at 80% 85%, #E3FCEF 0%, transparent 40%),
+                  #EEF3FF;
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* Claymorphism Surfaces */
+    .clay-card {
+      background: linear-gradient(145deg, #ffffff, #f5f8ff);
+      border-radius: 26px;
+      box-shadow:
+        10px 10px 22px rgba(154, 173, 214, 0.34),
+        -7px -7px 18px rgba(255, 255, 255, 0.92),
+        inset 4px 4px 10px rgba(255, 255, 255, 0.85),
+        inset -4px -4px 10px rgba(190, 204, 236, 0.22);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+    }
+
+    .clay-card-sm {
+      background: linear-gradient(145deg, #ffffff, #f5f8ff);
+      border-radius: 20px;
+      box-shadow:
+        6px 6px 14px rgba(154, 173, 214, 0.28),
+        -5px -5px 12px rgba(255, 255, 255, 0.9),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.85),
+        inset -3px -3px 6px rgba(190, 204, 236, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+
+    .clay-inset {
+      background: #E9EFFC;
+      border-radius: 18px;
+      box-shadow:
+        inset 5px 5px 10px rgba(164, 180, 216, 0.38),
+        inset -5px -5px 10px rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .clay-btn {
+      border-radius: 20px;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .clay-btn:active {
+      transform: scale(0.95);
+    }
+
+    .clay-btn-blue {
+      background: linear-gradient(145deg, #6BA0FF, #427DF8);
+      color: #FFFFFF;
+      box-shadow:
+        6px 8px 16px rgba(66, 125, 248, 0.36),
+        -3px -3px 10px rgba(255, 255, 255, 0.6),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.38),
+        inset -3px -4px 8px rgba(30, 74, 184, 0.32);
+    }
+
+    .clay-btn-mint {
+      background: linear-gradient(145deg, #43DFB0, #1FBC8C);
+      color: #FFFFFF;
+      box-shadow:
+        6px 8px 16px rgba(31, 188, 140, 0.34),
+        -3px -3px 10px rgba(255, 255, 255, 0.6),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.4),
+        inset -3px -4px 8px rgba(14, 133, 96, 0.28);
+    }
+
+    .clay-btn-coral {
+      background: linear-gradient(145deg, #FF8492, #F9586B);
+      color: #FFFFFF;
+      box-shadow:
+        6px 8px 16px rgba(249, 88, 107, 0.32),
+        -3px -3px 10px rgba(255, 255, 255, 0.6),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.4),
+        inset -3px -4px 8px rgba(186, 36, 56, 0.28);
+    }
+
+    .clay-btn-yellow {
+      background: linear-gradient(145deg, #FFD257, #F7AF1B);
+      color: #462D00;
+      box-shadow:
+        6px 8px 16px rgba(247, 175, 27, 0.32),
+        -3px -3px 10px rgba(255, 255, 255, 0.6),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.55),
+        inset -3px -4px 8px rgba(188, 121, 0, 0.22);
+    }
+
+    .clay-btn-purple {
+      background: linear-gradient(145deg, #A98CFF, #805CF5);
+      color: #FFFFFF;
+      box-shadow:
+        6px 8px 16px rgba(128, 92, 245, 0.32),
+        -3px -3px 10px rgba(255, 255, 255, 0.6),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.4),
+        inset -3px -4px 8px rgba(83, 50, 189, 0.3);
+    }
+
+    .clay-pill {
+      border-radius: 9999px;
+      box-shadow:
+        4px 4px 10px rgba(154, 173, 214, 0.28),
+        -3px -3px 8px rgba(255, 255, 255, 0.9),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.8);
+      transition: all 0.15s ease;
+    }
+
+    .clay-pill.active {
+      background: linear-gradient(145deg, #6BA0FF, #427DF8);
+      color: #FFFFFF;
+      box-shadow:
+        4px 6px 12px rgba(66, 125, 248, 0.35),
+        inset 2px 2px 5px rgba(255, 255, 255, 0.4);
+    }
+
+    .clay-nav {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border-radius: 28px;
+      box-shadow:
+        0 12px 28px rgba(130, 152, 198, 0.38),
+        0 -4px 12px rgba(255, 255, 255, 0.85),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.95);
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+    }
+
+    /* Hide scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Receipt thermal print style */
+    .thermal-paper {
+      font-family: 'Courier New', Courier, monospace;
+      background: #FFFDF7;
+      color: #1F2430;
+      border-radius: 16px;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.05);
+    }
+
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #printArea, #printArea * {
+        visibility: visible !important;
+      }
+      #printArea {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 80mm !important;
+        padding: 4mm !important;
+        background: #fff !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans">
+<body class="flex justify-center">
+  <!-- AUTHENTICATION & DEVICE LOCK SCREEN -->
+  <div id="authScreen" class="hidden w-full max-w-[440px] min-h-dvh flex flex-col justify-center px-5 py-8">
+    <div class="clay-card p-6 space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-16 h-16 rounded-3xl clay-btn-blue mx-auto flex items-center justify-center text-3xl">ðŸ”</div>
+        <h1 class="text-xl font-black text-[#252E4A]">Masuk Kasir</h1>
+        <p class="text-xs font-semibold text-[#6E7A9B]">1 Akun dikunci untuk 1 HP â€¢ Data tersimpan di Dexie.js</p>
+      </div>
 
-  <!-- Header -->
-  <header class="bg-blue-700 text-white px-4 py-3 shadow-md sticky top-0 z-10 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <span class="text-xl font-bold tracking-tight">BacaFoto OCR</span>
+      <!-- Device ID Badge -->
+      <div class="clay-inset px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold text-[#6E7A9B]">ID HP Ini:</span>
+        <span id="authDeviceIdBadge" class="text-[11px] font-black text-[#427DF8] truncate">-</span>
+      </div>
+
+      <!-- Error / Lock Alert -->
+      <div id="authErrorBox" class="hidden clay-card-sm p-3.5 bg-[#FFE8EC] text-[#C8283C] text-xs font-bold leading-relaxed"></div>
+
+      <!-- Firebase Email & Password Login Form -->
+      <div id="firebaseAuthForm" class="space-y-3.5">
+        <div>
+          <label class="text-xs font-extrabold text-[#526082] ml-1">Email</label>
+          <input id="authEmailInput" type="email" autocomplete="email" placeholder="kasir@tokosaya.com" class="clay-inset w-full px-4 py-3 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+        </div>
+        <div>
+          <label class="text-xs font-extrabold text-[#526082] ml-1">Sandi / Password</label>
+          <input id="authPasswordInput" type="password" autocomplete="current-password" placeholder="Masukkan sandi Firebase Anda" class="clay-inset w-full px-4 py-3 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+        </div>
+
+        <button id="btnAuthSubmit" type="button" class="clay-btn clay-btn-blue w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Masuk</span>
+        </button>
+      </div>
     </div>
-    <span id="pwaStatus" class="text-xs bg-blue-800 px-2.5 py-1 rounded-full font-medium">Memeriksa SW...</span>
-  </header>
+  </div>
 
-  <main class="flex-1 max-w-xl w-full mx-auto p-3 space-y-3">
-
-    <!-- Banner Status Share -->
-    <div id="alertBox" class="hidden rounded-lg p-3 text-sm font-medium border"></div>
-
-    <!-- Input Foto Manual / Kamera -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 space-y-2.5">
-      <div class="grid grid-cols-2 gap-2">
-        <label class="flex items-center justify-center gap-1.5 bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-semibold py-2.5 px-3 rounded-lg cursor-pointer text-sm text-center shadow-sm">
-          <span>Pilih Galeri</span>
-          <input type="file" id="fileInput" accept="image/*" class="hidden" />
-        </label>
-        <label class="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-semibold py-2.5 px-3 rounded-lg cursor-pointer text-sm text-center shadow-sm">
-          <span>Ambil Kamera</span>
-          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" />
-        </label>
-      </div>
-
-      <!-- Pilihan Bahasa -->
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <label for="langSelect" class="text-xs font-semibold text-slate-600 uppercase">Bahasa Teks:</label>
-        <select id="langSelect" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm font-semibold bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-600">
-          <option value="ind+eng" selected>Indonesia + Inggris</option>
-          <option value="ind">Indonesia Saja</option>
-          <option value="eng">Inggris Saja</option>
-          <option value="ara">Arab</option>
-          <option value="jpn">Jepang</option>
-        </select>
-      </div>
-    </section>
-
-    <!-- Pratinjau & Olah Gambar -->
-    <section id="previewSection" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-3 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pratinjau Gambar</span>
-        <div class="flex gap-1.5">
-          <button type="button" id="rotateLeftBtn" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-300">↺ 90°</button>
-          <button type="button" id="rotateRightBtn" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-300">↻ 90°</button>
-          <button type="button" id="contrastBtn" class="px-2.5 py-1 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-md border border-slate-300">Kontras B&W</button>
-          <button type="button" id="resetImgBtn" class="px-2.5 py-1 text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded-md border border-rose-200">Reset</button>
+  <!-- Android Mobile App Shell -->
+  <div id="appShell" class="hidden w-full max-w-[440px] min-h-dvh flex flex-col relative pb-28">
+    <!-- Main Content Views -->
+    <main class="flex-1 px-4 pt-3 space-y-4">
+      <!-- VIEW 1: KASIR -->
+      <section id="view-kasir" class="space-y-4">
+        <!-- Search Bar -->
+        <div class="clay-inset px-3.5 py-2.5 flex items-center gap-2.5">
+          <i data-lucide="search" class="w-4 h-4 text-[#6E7A9B] shrink-0"></i>
+          <input id="searchProductInput" type="text" placeholder="Cari produk atau menu..." class="w-full bg-transparent text-sm font-bold text-[#252E4A] placeholder-[#8C98B8] focus:outline-none" />
+          <button id="btnClearSearchProduct" type="button" class="hidden text-[#6E7A9B] p-1">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
-      </div>
 
-      <div class="bg-slate-900 rounded-lg overflow-hidden flex items-center justify-center max-h-72">
-        <canvas id="imageCanvas" class="max-h-72 w-auto object-contain"></canvas>
-      </div>
+        <!-- Category Filter Pills -->
+        <div id="categoryPills" class="flex gap-2 overflow-x-auto no-scrollbar py-1">
+          <!-- Rendered by JS -->
+        </div>
 
-      <button type="button" id="scanBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-2.5 rounded-lg shadow-sm text-sm">
-        Baca Tulisan Sekarang
+        <!-- Product Grid -->
+        <div id="productGrid" class="grid grid-cols-2 gap-3.5 pb-20">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- VIEW 2: RIWAYAT TRANSAKSI -->
+      <section id="view-riwayat" class="hidden space-y-4">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="clay-card-sm p-3 text-center">
+            <p class="text-[11px] font-bold text-[#6E7A9B]">Omzet</p>
+            <p id="statOmzet" class="text-sm font-black text-[#427DF8] mt-0.5 truncate">Rp 0</p>
+          </div>
+          <div class="clay-card-sm p-3 text-center">
+            <p class="text-[11px] font-bold text-[#6E7A9B]">Transaksi</p>
+            <p id="statCount" class="text-sm font-black text-[#1FBC8C] mt-0.5">0</p>
+          </div>
+          <div class="clay-card-sm p-3 text-center">
+            <p class="text-[11px] font-bold text-[#6E7A9B]">Piutang</p>
+            <p id="statHutang" class="text-sm font-black text-[#F9586B] mt-0.5 truncate">Rp 0</p>
+          </div>
+        </div>
+
+        <!-- Search & Filter History -->
+        <div class="space-y-2.5">
+          <div class="clay-inset px-3.5 py-2.5 flex items-center gap-2.5">
+            <i data-lucide="search" class="w-4 h-4 text-[#6E7A9B] shrink-0"></i>
+            <input id="searchHistoryInput" type="text" placeholder="Cari nama pembeli atau no nota..." class="w-full bg-transparent text-sm font-bold text-[#252E4A] placeholder-[#8C98B8] focus:outline-none" />
+          </div>
+          <div id="historyFilterPills" class="flex gap-2">
+            <button type="button" data-filter="all" class="clay-pill active px-3.5 py-1.5 text-xs font-extrabold bg-white text-[#526082]">Semua</button>
+            <button type="button" data-filter="lunas" class="clay-pill px-3.5 py-1.5 text-xs font-extrabold bg-white text-[#149A70]">Lunas</button>
+            <button type="button" data-filter="hutang" class="clay-pill px-3.5 py-1.5 text-xs font-extrabold bg-white text-[#E04355]">Hutang</button>
+          </div>
+        </div>
+
+        <!-- History List -->
+        <div id="historyList" class="space-y-3.5 pb-6">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- VIEW 3: PRODUK -->
+      <section id="view-produk" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black text-[#252E4A]">Daftar Produk</h2>
+            <p class="text-xs font-semibold text-[#6E7A9B]">Kelola menu & harga jual</p>
+          </div>
+          <button id="btnOpenAddProduct" type="button" class="clay-btn clay-btn-blue px-4 py-2.5 text-xs font-extrabold flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Tambah
+          </button>
+        </div>
+
+        <div id="manageProductList" class="space-y-3 pb-6">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- VIEW 4: PENGATURAN & RAWBT -->
+      <section id="view-pengaturan" class="hidden space-y-4 pb-6">
+        <div class="clay-card p-5 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl clay-btn-purple flex items-center justify-center">
+              <i data-lucide="store" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-black text-[#252E4A]">Profil Toko & Nota</h2>
+              <p class="text-xs font-semibold text-[#6E7A9B]">Tampil di header & struk RawBT</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-extrabold text-[#526082] ml-1">Nama Toko / Warung</label>
+              <input id="setStoreName" type="text" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-extrabold text-[#526082] ml-1">Alamat Singkat</label>
+              <input id="setStoreAddress" type="text" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-extrabold text-[#526082] ml-1">No. HP / WA</label>
+                <input id="setStorePhone" type="text" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-xs font-extrabold text-[#526082] ml-1">Ukuran Kertas</label>
+                <select id="setPaperWidth" class="clay-inset w-full px-3 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none">
+                  <option value="32">58mm (32 char)</option>
+                  <option value="48">80mm (48 char)</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-extrabold text-[#526082] ml-1">Catatan Kaki Struk</label>
+              <input id="setReceiptFooter" type="text" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+            </div>
+            <button id="btnSaveSettings" type="button" class="clay-btn clay-btn-mint w-full py-3 text-sm font-extrabold flex items-center justify-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              Simpan Pengaturan
+            </button>
+          </div>
+        </div>
+
+        <!-- Akun & Keamanan Perangkat (Firebase Auth + device_locks) -->
+        <div class="clay-card p-5 space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl clay-btn-blue flex items-center justify-center">
+              <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <h2 class="text-base font-black text-[#252E4A]">Akun & Kunci Perangkat</h2>
+              <p id="settingsAccountEmail" class="text-xs font-bold text-[#427DF8] truncate">Mode Lokal (Dexie.js)</p>
+            </div>
+          </div>
+
+          <div class="clay-inset px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[10px] font-extrabold text-[#6E7A9B] uppercase">Device ID HP Ini</p>
+              <p id="settingsDeviceId" class="text-xs font-black text-[#252E4A] truncate">-</p>
+            </div>
+            <button id="btnCopyDeviceId" type="button" class="clay-pill bg-white text-[#427DF8] px-3 py-1 text-[11px] font-extrabold shrink-0">Salin</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnUnlockThisDevice" type="button" class="clay-btn clay-card-sm py-2.5 px-3 text-xs font-extrabold text-[#B87700] flex items-center justify-center gap-1.5">
+              <i data-lucide="unlock" class="w-4 h-4"></i>
+              Lepas Kunci HP
+            </button>
+            <button id="btnLogoutAccount" type="button" class="clay-btn clay-btn-coral py-2.5 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              Keluar Akun
+            </button>
+          </div>
+        </div>
+
+        <!-- RawBT Setup & Test Card -->
+        <div class="clay-card p-5 space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl clay-btn-yellow flex items-center justify-center">
+              <i data-lucide="printer" class="w-5 h-5 text-[#462D00]"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-black text-[#252E4A]">Koneksi Printer RawBT</h2>
+              <p class="text-xs font-semibold text-[#6E7A9B]">Cetak langsung via aplikasi RawBT Android</p>
+            </div>
+          </div>
+          <ol class="text-xs font-semibold text-[#526082] space-y-1.5 list-decimal list-inside bg-[#F4F7FF] p-3 rounded-2xl">
+            <li>Install & buka aplikasi <strong>RawBT</strong> di HP Android.</li>
+            <li>Hubungkan printer thermal Bluetooth di menu Settings RawBT.</li>
+            <li>Tekan tombol <strong>Tes Cetak RawBT</strong> di bawah untuk uji coba.</li>
+          </ol>
+          <button id="btnTestRawBT" type="button" class="clay-btn clay-btn-purple w-full py-3 text-sm font-extrabold flex items-center justify-center gap-2">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            Tes Cetak RawBT
+          </button>
+        </div>
+
+        <!-- Data Management (Backup & Restore) -->
+        <div class="clay-card p-5 space-y-3">
+          <div>
+            <h3 class="text-sm font-black text-[#252E4A]">Backup & Restore Produk</h3>
+            <p class="text-[11px] font-semibold text-[#6E7A9B]">Simpan atau pulihkan data produk & transaksi (JSON)</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btnExportBackup" type="button" class="clay-btn clay-card-sm py-2.5 px-3 text-xs font-extrabold text-[#427DF8] flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              Backup JSON
+            </button>
+            <button id="btnUploadRestore" type="button" class="clay-btn clay-card-sm py-2.5 px-3 text-xs font-extrabold text-[#149A70] flex items-center justify-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              Unggah Produk
+            </button>
+          </div>
+          <input id="restoreFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Cart Bar (Visible in Kasir tab when cart has items) -->
+    <div id="floatingCartBar" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[408px] z-30">
+      <button id="btnOpenCheckout" type="button" class="clay-btn clay-btn-blue w-full px-4 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="cartCountBadge" class="bg-white text-[#427DF8] w-8 h-8 rounded-xl font-black text-sm flex items-center justify-center shadow-sm">0</span>
+          <div class="text-left">
+            <p class="text-[11px] font-bold text-blue-100 leading-none">Total Keranjang</p>
+            <p id="cartTotalText" class="text-base font-black text-white leading-tight mt-0.5">Rp 0</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white/20 px-3.5 py-2 rounded-2xl text-xs font-extrabold text-white">
+          <span>Bayar</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </div>
       </button>
+    </div>
 
-      <!-- Progress Bar -->
-      <div id="progressWrap" class="hidden space-y-1">
-        <div class="flex justify-between text-xs font-semibold text-slate-600">
-          <span id="progressText">Memproses gambar...</span>
-          <span id="progressPercent">0%</span>
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-[416px] z-30 clay-nav px-2 py-2 grid grid-cols-4 gap-1">
+      <button type="button" data-tab="kasir" class="nav-tab active flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#427DF8] bg-[#E8F0FF] transition-all">
+        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        <span class="text-[11px] font-extrabold mt-0.5">Kasir</span>
+      </button>
+      <button type="button" data-tab="riwayat" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#6E7A9B] transition-all">
+        <i data-lucide="receipt" class="w-5 h-5"></i>
+        <span class="text-[11px] font-extrabold mt-0.5">Riwayat</span>
+      </button>
+      <button type="button" data-tab="produk" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#6E7A9B] transition-all">
+        <i data-lucide="package" class="w-5 h-5"></i>
+        <span class="text-[11px] font-extrabold mt-0.5">Produk</span>
+      </button>
+      <button type="button" data-tab="pengaturan" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl text-[#6E7A9B] transition-all">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[11px] font-extrabold mt-0.5">Toko</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: CHECKOUT TRANSAKSI BARU -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-[#1E2746]/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="clay-card w-full max-w-[440px] max-h-[92dvh] flex flex-col rounded-b-none sm:rounded-b-[26px] overflow-hidden">
+      <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[#E5ECFA]">
+        <div>
+          <h3 class="text-lg font-black text-[#252E4A]">Pembayaran Kasir</h3>
+          <p class="text-xs font-semibold text-[#6E7A9B]">Isi nama pembeli & uang pembayaran</p>
         </div>
-        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-          <div id="progressBar" class="bg-blue-700 h-2 transition-all duration-150" style="width: 0%"></div>
+        <button id="btnCloseCheckout" type="button" class="clay-card-sm w-9 h-9 flex items-center justify-center text-[#6E7A9B]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Cart Items Summary -->
+        <div id="checkoutItemsList" class="space-y-2">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Total Tagihan -->
+        <div class="clay-card-sm p-3.5 bg-[#F2F6FF] flex items-center justify-between">
+          <span class="text-sm font-extrabold text-[#526082]">Total Belanja</span>
+          <span id="checkoutTotalAmount" class="text-xl font-black text-[#427DF8]">Rp 0</span>
+        </div>
+
+        <!-- Kolom Nama Pembeli -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-extrabold text-[#526082] ml-1 flex items-center gap-1.5">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-[#427DF8]"></i>
+            Nama Pembeli
+          </label>
+          <input id="checkoutBuyerName" type="text" placeholder="Contoh: Ibu Ani / Mas Budi (kosong = Umum)" class="clay-inset w-full px-4 py-3 text-sm font-bold text-[#252E4A] placeholder-[#8C98B8] focus:outline-none" />
+          <div id="recentBuyersChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1">
+            <!-- Recent buyer suggestions -->
+          </div>
+        </div>
+
+        <!-- Kolom Uang Pembeli -->
+        <div class="space-y-2">
+          <label class="text-xs font-extrabold text-[#526082] ml-1 flex items-center gap-1.5">
+            <i data-lucide="banknote" class="w-3.5 h-3.5 text-[#1FBC8C]"></i>
+            Uang Pembeli (Rp)
+          </label>
+          <input id="checkoutPaidInput" type="number" inputmode="numeric" min="0" placeholder="0" class="clay-inset w-full px-4 py-3 text-lg font-black text-[#252E4A] placeholder-[#8C98B8] focus:outline-none" />
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-quick-pay="exact" class="clay-pill px-3 py-1.5 text-xs font-extrabold bg-[#E4EEFF] text-[#356AE6]">Uang Pas</button>
+            <button type="button" data-quick-pay="10000" class="clay-pill px-3 py-1.5 text-xs font-extrabold bg-white text-[#526082]">10rb</button>
+            <button type="button" data-quick-pay="20000" class="clay-pill px-3 py-1.5 text-xs font-extrabold bg-white text-[#526082]">20rb</button>
+            <button type="button" data-quick-pay="50000" class="clay-pill px-3 py-1.5 text-xs font-extrabold bg-white text-[#526082]">50rb</button>
+            <button type="button" data-quick-pay="100000" class="clay-pill px-3 py-1.5 text-xs font-extrabold bg-white text-[#526082]">100rb</button>
+          </div>
+        </div>
+
+        <!-- Indikator Kembalian / Hutang -->
+        <div id="checkoutBalanceBox" class="clay-card-sm p-4 flex items-center justify-between transition-all">
+          <div>
+            <p id="checkoutBalanceLabel" class="text-xs font-extrabold uppercase tracking-wide">Kembalian</p>
+            <p id="checkoutStatusHint" class="text-[11px] font-bold opacity-80">Status: Lunas</p>
+          </div>
+          <p id="checkoutBalanceValue" class="text-xl font-black">Rp 0</p>
+        </div>
+
+        <!-- Catatan Opsional -->
+        <div>
+          <label class="text-xs font-extrabold text-[#526082] ml-1">Catatan (Opsional)</label>
+          <input id="checkoutNote" type="text" placeholder="Contoh: Bayar minggu depan / bungkus terpisah" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-xs font-bold text-[#252E4A] placeholder-[#8C98B8] focus:outline-none" />
         </div>
       </div>
-    </section>
 
-    <!-- Hasil Teks OCR -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <label for="resultText" class="text-xs font-bold uppercase tracking-wider text-slate-500">Hasil Pembacaan Teks</label>
-        <span id="charCount" class="text-xs font-medium text-slate-400">0 karakter</span>
+      <!-- Footer Action Buttons -->
+      <div class="p-4 border-t border-[#E5ECFA] grid grid-cols-2 gap-3 bg-white/80">
+        <button id="btnSaveOnly" type="button" class="clay-btn clay-btn-mint py-3.5 text-sm font-extrabold flex items-center justify-center gap-1.5">
+          <i data-lucide="check-circle" class="w-4 h-4"></i>
+          Simpan
+        </button>
+        <button id="btnSaveAndPrint" type="button" class="clay-btn clay-btn-purple py-3.5 text-sm font-extrabold flex items-center justify-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          Simpan & RawBT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT RIWAYAT TRANSAKSI -->
+  <div id="editTxModal" class="hidden fixed inset-0 z-50 bg-[#1E2746]/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="clay-card w-full max-w-[440px] max-h-[92dvh] flex flex-col rounded-b-none sm:rounded-b-[26px] overflow-hidden">
+      <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[#E5ECFA]">
+        <div>
+          <h3 class="text-lg font-black text-[#252E4A]">Edit Transaksi</h3>
+          <p id="editTxInvoiceLabel" class="text-xs font-bold text-[#427DF8]">#INV-000</p>
+        </div>
+        <button id="btnCloseEditTx" type="button" class="clay-card-sm w-9 h-9 flex items-center justify-center text-[#6E7A9B]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
 
-      <textarea id="resultText" rows="8" placeholder="Teks hasil pembacaan foto akan muncul otomatis di sini..." class="w-full border border-slate-300 rounded-lg p-3 text-base text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Edit Nama Pembeli -->
+        <div>
+          <label class="text-xs font-extrabold text-[#526082] ml-1">Nama Pembeli</label>
+          <input id="editBuyerName" type="text" class="clay-inset w-full px-4 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+        </div>
 
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" id="copyBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 px-2 rounded-lg text-xs shadow-sm">
-          Salin Teks
-        </button>
-        <button type="button" id="shareBtn" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2 px-2 rounded-lg text-xs shadow-sm">
-          Bagikan Teks
-        </button>
-        <button type="button" id="clearBtn" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 px-2 rounded-lg text-xs">
+        <!-- Edit Items -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-[#526082] ml-1">Daftar Item</label>
+            <select id="editAddProductSelect" class="clay-pill bg-[#E8F0FF] text-[#356AE6] px-3 py-1 text-xs font-extrabold focus:outline-none max-w-[190px]">
+              <option value="">+ Tambah Produk...</option>
+            </select>
+          </div>
+          <div id="editTxItemsList" class="space-y-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Total & Edit Uang Pembeli -->
+        <div class="clay-card-sm p-3.5 bg-[#F2F6FF] flex items-center justify-between">
+          <span class="text-sm font-extrabold text-[#526082]">Total Baru</span>
+          <span id="editTxTotalAmount" class="text-lg font-black text-[#427DF8]">Rp 0</span>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-[#526082] ml-1">Uang Pembeli (Rp)</label>
+            <button id="btnEditExactPay" type="button" class="clay-pill bg-[#E2FBF2] text-[#149A70] px-3 py-1 text-[11px] font-extrabold">Lunasi / Uang Pas</button>
+          </div>
+          <input id="editPaidInput" type="number" inputmode="numeric" min="0" class="clay-inset w-full px-4 py-2.5 text-base font-black text-[#252E4A] focus:outline-none" />
+        </div>
+
+        <!-- Live Kembalian / Hutang -->
+        <div id="editBalanceBox" class="clay-card-sm p-3.5 flex items-center justify-between">
+          <div>
+            <p id="editBalanceLabel" class="text-xs font-extrabold uppercase">Kembalian</p>
+            <p id="editStatusHint" class="text-[11px] font-bold opacity-80">Status: Lunas</p>
+          </div>
+          <p id="editBalanceValue" class="text-lg font-black">Rp 0</p>
+        </div>
+
+        <div>
+          <label class="text-xs font-extrabold text-[#526082] ml-1">Catatan</label>
+          <input id="editTxNote" type="text" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-xs font-bold text-[#252E4A] focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-[#E5ECFA] grid grid-cols-2 gap-3 bg-white/80">
+        <button id="btnDeleteEditTx" type="button" class="clay-btn clay-btn-coral py-3 text-sm font-extrabold flex items-center justify-center gap-1.5">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
           Hapus
         </button>
+        <button id="btnSaveEditTx" type="button" class="clay-btn clay-btn-blue py-3 text-sm font-extrabold flex items-center justify-center gap-1.5">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          Simpan Edit
+        </button>
       </div>
-    </section>
+    </div>
+  </div>
 
-  </main>
+  <!-- MODAL: TAMBAH / EDIT PRODUK -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 bg-[#1E2746]/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="clay-card w-full max-w-[440px] rounded-b-none sm:rounded-b-[26px] p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="productModalTitle" class="text-lg font-black text-[#252E4A]">Tambah Produk</h3>
+        <button id="btnCloseProductModal" type="button" class="clay-card-sm w-9 h-9 flex items-center justify-center text-[#6E7A9B]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex gap-3">
+          <div class="w-20">
+            <label class="text-xs font-extrabold text-[#526082] ml-1">Ikon</label>
+            <input id="prodEmojiInput" type="text" maxlength="4" value="ðŸ§" class="clay-inset w-full px-3 py-2.5 mt-1 text-center text-xl focus:outline-none" />
+          </div>
+          <div class="flex-1">
+            <label class="text-xs font-extrabold text-[#526082] ml-1">Nama Produk</label>
+            <input id="prodNameInput" type="text" placeholder="Contoh: Es Teh Manis" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-extrabold text-[#526082] ml-1">Harga (Rp)</label>
+            <input id="prodPriceInput" type="number" inputmode="numeric" min="0" placeholder="10000" class="clay-inset w-full px-3.5 py-2.5 mt-1 text-sm font-black text-[#252E4A] focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-extrabold text-[#526082] ml-1">Kategori</label>
+            <select id="prodCategoryInput" class="clay-inset w-full px-3 py-2.5 mt-1 text-sm font-bold text-[#252E4A] focus:outline-none">
+              <option value="Minuman">Minuman</option>
+              <option value="Makanan">Makanan</option>
+              <option value="Snack">Snack</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto no-scrollbar py-1">
+          <span class="text-xs font-bold text-[#6E7A9B] self-center shrink-0">Pilih Ikon:</span>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">â˜•</button>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">ðŸ§‹</button>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">ðŸ›</button>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">ðŸœ</button>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">ðŸž</button>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">ðŸŸ</button>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">ðŸ’§</button>
+          <button type="button" class="emoji-pick clay-card-sm px-2.5 py-1 text-lg">ðŸ“¦</button>
+        </div>
+      </div>
+
+      <button id="btnSaveProduct" type="button" class="clay-btn clay-btn-blue w-full py-3.5 text-sm font-extrabold">
+        Simpan Produk
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: PREVIEW NOTA & CETAK RAWBT -->
+  <div id="receiptModal" class="hidden fixed inset-0 z-50 bg-[#1E2746]/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="clay-card w-full max-w-[440px] max-h-[92dvh] flex flex-col rounded-b-none sm:rounded-b-[26px] overflow-hidden">
+      <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-[#E5ECFA]">
+        <div>
+          <h3 class="text-base font-black text-[#252E4A]">Pratinjau Nota Thermal</h3>
+          <p class="text-xs font-semibold text-[#6E7A9B]">Siap kirim ke RawBT Android</p>
+        </div>
+        <button id="btnCloseReceipt" type="button" class="clay-card-sm w-9 h-9 flex items-center justify-center text-[#6E7A9B]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1">
+        <pre id="printArea" class="thermal-paper p-4 text-xs leading-relaxed whitespace-pre-wrap overflow-x-auto"></pre>
+      </div>
+
+      <div class="p-4 border-t border-[#E5ECFA] space-y-2.5 bg-white/85">
+        <a id="rawbtIntentLink" href="#" class="clay-btn clay-btn-purple w-full py-3.5 text-sm font-extrabold flex items-center justify-center gap-2 no-underline">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          Cetak via RawBT
+        </a>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnCopyReceipt" type="button" class="clay-btn clay-card-sm py-2.5 text-xs font-extrabold text-[#427DF8] flex items-center justify-center gap-1.5">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            Salin Teks
+          </button>
+          <button id="btnSystemPrint" type="button" class="clay-btn clay-card-sm py-2.5 text-xs font-extrabold text-[#149A70] flex items-center justify-center gap-1.5">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            Print Sistem
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KONFIRMASI IN-PAGE -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-[#1E2746]/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="clay-card w-full max-w-[340px] p-5 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl clay-btn-coral mx-auto flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-6 h-6 text-white"></i>
+      </div>
+      <div>
+        <h3 id="confirmTitle" class="text-base font-black text-[#252E4A]">Konfirmasi</h3>
+        <p id="confirmMessage" class="text-xs font-semibold text-[#6E7A9B] mt-1">Apakah Anda yakin?</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="btnConfirmCancel" type="button" class="clay-btn clay-card-sm py-2.5 text-xs font-extrabold text-[#526082]">Batal</button>
+        <button id="btnConfirmOk" type="button" class="clay-btn clay-btn-coral py-2.5 text-xs font-extrabold">Ya, Lanjut</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBox" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[70] clay-card-sm px-4 py-2.5 bg-[#252E4A] text-white text-xs font-extrabold flex items-center gap-2 shadow-xl">
+    <span id="toastIcon">âœ¨</span>
+    <span id="toastMessage">Tersimpan</span>
+  </div>
 
   <script>
-    const CACHE_NAME = 'bacafoto-share-cache-v1';
-    const SHARED_IMAGE_KEY = '/shared-photo-data';
+    // =========================================================
+    // 0. TEMPEL KONFIGURASI FIREBASE ANDA LANGSUNG DI SINI
+    // =========================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
 
-    const pwaStatus = document.getElementById('pwaStatus');
-    const alertBox = document.getElementById('alertBox');
-    const fileInput = document.getElementById('fileInput');
-    const cameraInput = document.getElementById('cameraInput');
-    const langSelect = document.getElementById('langSelect');
-    const previewSection = document.getElementById('previewSection');
-    const imageCanvas = document.getElementById('imageCanvas');
-    const ctx = imageCanvas.getContext('2d');
-    const scanBtn = document.getElementById('scanBtn');
-    const progressWrap = document.getElementById('progressWrap');
-    const progressText = document.getElementById('progressText');
-    const progressPercent = document.getElementById('progressPercent');
-    const progressBar = document.getElementById('progressBar');
-    const resultText = document.getElementById('resultText');
-    const charCount = document.getElementById('charCount');
+    let fbAuth = null;
+    let fbStore = null;
+    let deviceLockUnsub = null;
 
-    let originalImage = null;
-    let rotation = 0;
-    let highContrast = false;
+    // =========================================================
+    // 1. DATABASE SETUP (DEXIE.JS) + SAFE FALLBACK
+    // =========================================================
+    let db = null;
+    let useMemoryFallback = false;
+    const memStore = {
+      products: [],
+      transactions: [],
+      settings: {}
+    };
 
-    function showAlert(message, type = 'info') {
-      const styles = {
-        info: 'bg-blue-50 text-blue-800 border-blue-200',
-        success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-        error: 'bg-rose-50 text-rose-800 border-rose-200'
-      };
-      alertBox.className = `rounded-lg p-3 text-sm font-medium border ${styles[type] || styles.info}`;
-      alertBox.textContent = message;
-      alertBox.classList.remove('hidden');
-    }
+    const DEFAULT_PRODUCTS = [
+      { name: 'Es Kopi Susu Aren', category: 'Minuman', price: 15000, emoji: 'â˜•', color: 'bg-[#FFF0E5]' },
+      { name: 'Teh Tarik Dingin', category: 'Minuman', price: 10000, emoji: 'ðŸ§‹', color: 'bg-[#E5F7FF]' },
+      { name: 'Nasi Goreng Spesial', category: 'Makanan', price: 22000, emoji: 'ðŸ›', color: 'bg-[#FFF8DF]' },
+      { name: 'Mie Ayam Bakso', category: 'Makanan', price: 18000, emoji: 'ðŸœ', color: 'bg-[#FFEAF0]' },
+      { name: 'Roti Bakar Coklat', category: 'Snack', price: 14000, emoji: 'ðŸž', color: 'bg-[#F1EBFF]' },
+      { name: 'Pisang Crispy Keju', category: 'Snack', price: 12000, emoji: 'ðŸŒ', color: 'bg-[#E6FBF3]' },
+      { name: 'Air Mineral 600ml', category: 'Minuman', price: 5000, emoji: 'ðŸ’§', color: 'bg-[#E5F3FF]' },
+      { name: 'Gorengan Mix (5pcs)', category: 'Snack', price: 8000, emoji: 'ðŸ¥Ÿ', color: 'bg-[#FFF3E0]' }
+    ];
 
-    // 1. Registrasi Service Worker
-    async function registerSW() {
-      if ('serviceWorker' in navigator) {
-        try {
-          const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
-          pwaStatus.textContent = reg.active ? 'Siap Share Android' : 'SW Terdaftar';
-        } catch (err) {
-          pwaStatus.textContent = 'SW Gagal';
-          showAlert('Service Worker gagal dimuat. Pastikan diakses via HTTPS.', 'error');
-        }
-      } else {
-        pwaStatus.textContent = 'Browser Tidak Dukung SW';
-      }
-    }
+    const DEFAULT_SETTINGS = {
+      storeName: 'Warung KasirCeria',
+      storeAddress: 'Jl. Merdeka No. 12, Surabaya',
+      storePhone: '0812-3456-7890',
+      receiptFooter: 'Terima kasih sudah berbelanja!',
+      paperWidth: 32
+    };
 
-    // 2. Render Gambar ke Canvas
-    function renderCanvas() {
-      if (!originalImage) return;
-      const isSwapped = rotation % 180 !== 0;
-      const targetW = isSwapped ? originalImage.height : originalImage.width;
-      const targetH = isSwapped ? originalImage.width : originalImage.height;
+    const CATEGORY_COLORS = {
+      Minuman: 'bg-[#E5F6FF]',
+      Makanan: 'bg-[#FFF4DF]',
+      Snack: 'bg-[#F2ECFF]',
+      Lainnya: 'bg-[#E4FBF2]'
+    };
 
-      imageCanvas.width = targetW;
-      imageCanvas.height = targetH;
-
-      ctx.save();
-      ctx.translate(targetW / 2, targetH / 2);
-      ctx.rotate((rotation * Math.PI) / 180);
-      ctx.drawImage(originalImage, -originalImage.width / 2, -originalImage.height / 2);
-      ctx.restore();
-
-      if (highContrast) {
-        const imgData = ctx.getImageData(0, 0, targetW, targetH);
-        const data = imgData.data;
-        for (let i = 0; i < data.length; i += 4) {
-          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          const bw = gray > 135 ? 255 : 0;
-          data[i] = data[i + 1] = data[i + 2] = bw;
-        }
-        ctx.putImageData(imgData, 0, 0);
-      }
-    }
-
-    // 3. Muat Blob/File Gambar & Otomatis Scan
-    function loadImageFromBlob(blob, autoScan = true) {
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = () => {
-        originalImage = img;
-        rotation = 0;
-        highContrast = false;
-        previewSection.classList.remove('hidden');
-        renderCanvas();
-        URL.revokeObjectURL(url);
-        if (autoScan) runOCR();
-      };
-      img.src = url;
-    }
-
-    // 4. Jalankan Tesseract OCR
-    async function runOCR() {
-      if (!originalImage) return;
-      scanBtn.disabled = true;
-      scanBtn.classList.add('opacity-60');
-      progressWrap.classList.remove('hidden');
-      progressBar.style.width = '10%';
-      progressPercent.textContent = '10%';
-      progressText.textContent = 'Menyiapkan mesin pembaca...';
-
+    async function initDatabase() {
       try {
-        const dataUrl = imageCanvas.toDataURL('image/png');
-        const lang = langSelect.value;
-
-        const worker = await Tesseract.createWorker(lang, 1, {
-          logger: (m) => {
-            if (m.status === 'recognizing text') {
-              const pct = Math.round(m.progress * 100);
-              progressBar.style.width = `${pct}%`;
-              progressPercent.textContent = `${pct}%`;
-              progressText.textContent = 'Membaca tulisan...';
-            }
-          }
+        if (typeof Dexie === 'undefined') {
+          throw new Error('Dexie not loaded');
+        }
+        db = new Dexie('KasirCeriaDB');
+        db.version(1).stores({
+          products: '++id, name, category, price',
+          transactions: '++id, invoiceNo, createdAt, buyerName, status',
+          settings: 'key'
         });
+        await db.open();
 
-        const { data: { text } } = await worker.recognize(dataUrl);
-        await worker.terminate();
+        const prodCount = await db.products.count();
+        if (prodCount === 0) {
+          await db.products.bulkAdd(DEFAULT_PRODUCTS);
+        }
 
-        const cleanText = text.trim();
-        resultText.value = cleanText || '(Tidak ada tulisan yang terdeteksi pada foto)';
-        updateCharCount();
-        showAlert('Pembacaan selesai!', 'success');
+        const savedSettings = await db.settings.get('store');
+        if (!savedSettings) {
+          await db.settings.put({ key: 'store', value: { ...DEFAULT_SETTINGS } });
+        }
       } catch (err) {
-        showAlert('Gagal membaca foto: ' + err.message, 'error');
-      } finally {
-        scanBtn.disabled = false;
-        scanBtn.classList.remove('opacity-60');
-        progressWrap.classList.add('hidden');
+        console.warn('Dexie fallback:', err);
+        useMemoryFallback = true;
+        memStore.products = DEFAULT_PRODUCTS.map((p, idx) => ({ ...p, id: idx + 1 }));
+        memStore.settings = { ...DEFAULT_SETTINGS };
       }
     }
 
-    // 5. Cek Foto dari Cache Hasil Android Share
-    async function checkSharedPhoto() {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('share_error')) {
-        showAlert('Terjadi kesalahan saat menerima foto yang dibagikan.', 'error');
+    // Data Access Helpers
+    async function getAllProducts() {
+      if (useMemoryFallback) return [...memStore.products];
+      return await db.products.toArray();
+    }
+
+    async function saveProductRecord(prod) {
+      if (useMemoryFallback) {
+        if (prod.id) {
+          const i = memStore.products.findIndex(p => p.id === prod.id);
+          if (i >= 0) memStore.products[i] = prod;
+        } else {
+          prod.id = Date.now();
+          memStore.products.push(prod);
+        }
+        return prod.id;
+      }
+      if (prod.id) {
+        await db.products.put(prod);
+        return prod.id;
+      }
+      return await db.products.add(prod);
+    }
+
+    async function deleteProductRecord(id) {
+      if (useMemoryFallback) {
+        memStore.products = memStore.products.filter(p => p.id !== id);
+        return;
+      }
+      await db.products.delete(id);
+    }
+
+    async function getAllTransactions() {
+      if (useMemoryFallback) {
+        return [...memStore.transactions].sort((a, b) => b.createdAt - a.createdAt);
+      }
+      const list = await db.transactions.toArray();
+      return list.sort((a, b) => b.createdAt - a.createdAt);
+    }
+
+    async function saveTransactionRecord(tx) {
+      if (useMemoryFallback) {
+        if (tx.id) {
+          const i = memStore.transactions.findIndex(t => t.id === tx.id);
+          if (i >= 0) memStore.transactions[i] = tx;
+        } else {
+          tx.id = Date.now();
+          memStore.transactions.push(tx);
+        }
+        return tx.id;
+      }
+      if (tx.id) {
+        await db.transactions.put(tx);
+        return tx.id;
+      }
+      return await db.transactions.add(tx);
+    }
+
+    async function deleteTransactionRecord(id) {
+      if (useMemoryFallback) {
+        memStore.transactions = memStore.transactions.filter(t => t.id !== id);
+        return;
+      }
+      await db.transactions.delete(id);
+    }
+
+    async function getStoreSettings() {
+      if (useMemoryFallback) return { ...memStore.settings };
+      const row = await db.settings.get('store');
+      return row ? { ...DEFAULT_SETTINGS, ...row.value } : { ...DEFAULT_SETTINGS };
+    }
+
+    async function saveStoreSettings(val) {
+      if (useMemoryFallback) {
+        memStore.settings = { ...val };
+        return;
+      }
+      await db.settings.put({ key: 'store', value: { ...val } });
+    }
+
+    // =========================================================
+    // 2. STATE & FORMATTERS
+    // =========================================================
+    const state = {
+      activeTab: 'kasir',
+      deviceId: '',
+      authMode: 'login',
+      currentUser: null,
+      firebaseReady: false,
+      localDemoMode: false,
+      products: [],
+      transactions: [],
+      settings: { ...DEFAULT_SETTINGS },
+      selectedCategory: 'Semua',
+      searchProductQuery: '',
+      historyFilter: 'all',
+      searchHistoryQuery: '',
+      cart: [], // { productId, name, price, qty, emoji }
+      editingProductId: null,
+      editingTx: null, // clone of transaction being edited
+      confirmCallback: null,
+      currentReceiptTx: null
+    };
+
+    function formatRp(num) {
+      const n = Math.round(Number(num) || 0);
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const pad = v => String(v).padStart(2, '0');
+      return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function generateInvoiceNo() {
+      const d = new Date();
+      const pad = v => String(v).padStart(2, '0');
+      const rand = Math.floor(100 + Math.random() * 900);
+      return `INV-${String(d.getFullYear()).slice(-2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rand}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, icon = 'âœ¨') {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      state.confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    // =========================================================
+    // 3. RAWBT ESC/POS RECEIPT BUILDER & PRINTER
+    // =========================================================
+    function padLine(left, right, width) {
+      const l = String(left);
+      const r = String(right);
+      const space = Math.max(1, width - l.length - r.length);
+      if (l.length + r.length + 1 > width) {
+        const cutLeft = l.slice(0, Math.max(4, width - r.length - 1));
+        return cutLeft + ' ' + r;
+      }
+      return l + ' '.repeat(space) + r;
+    }
+
+    function centerText(text, width) {
+      const s = String(text).slice(0, width);
+      const pad = Math.max(0, Math.floor((width - s.length) / 2));
+      return ' '.repeat(pad) + s;
+    }
+
+    function buildPlainReceiptText(tx, settings) {
+      const w = Number(settings.paperWidth) || 32;
+      const line = '-'.repeat(w);
+      const lines = [];
+      lines.push(centerText(settings.storeName.toUpperCase(), w));
+      if (settings.storeAddress) lines.push(centerText(settings.storeAddress, w));
+      if (settings.storePhone) lines.push(centerText('WA: ' + settings.storePhone, w));
+      lines.push(line);
+      lines.push(padLine('Nota', tx.invoiceNo, w));
+      lines.push(padLine('Tgl', formatDateTime(tx.createdAt), w));
+      lines.push(padLine('Pembeli', tx.buyerName || 'Umum', w));
+      lines.push(line);
+
+      tx.items.forEach(item => {
+        lines.push(item.name);
+        const qtyStr = `  ${item.qty} x ${Number(item.price).toLocaleString('id-ID')}`;
+        const subStr = (item.qty * item.price).toLocaleString('id-ID');
+        lines.push(padLine(qtyStr, subStr, w));
+      });
+
+      lines.push(line);
+      lines.push(padLine('TOTAL', formatRp(tx.total), w));
+      lines.push(padLine('BAYAR', formatRp(tx.paid), w));
+
+      const diff = (Number(tx.paid) || 0) - (Number(tx.total) || 0);
+      if (diff >= 0) {
+        lines.push(padLine('KEMBALIAN', formatRp(diff), w));
+        lines.push(padLine('STATUS', 'LUNAS', w));
+      } else {
+        lines.push(padLine('HUTANG', formatRp(Math.abs(diff)), w));
+        lines.push(padLine('STATUS', 'BELUM LUNAS', w));
+      }
+
+      if (tx.note) {
+        lines.push(line);
+        lines.push('Cat: ' + tx.note);
+      }
+
+      lines.push(line);
+      if (settings.receiptFooter) {
+        lines.push(centerText(settings.receiptFooter, w));
+      }
+      lines.push('');
+      lines.push('');
+      return lines.join('\n');
+    }
+
+    function buildRawBTUri(plainText) {
+      // ESC/POS Init + Left Align + Text + 3 Line Feeds
+      const ESC = '\x1B';
+      const escPosPayload = ESC + '@' + ESC + 'a' + '\x00' + plainText + '\n\n\n';
+      const base64 = btoa(unescape(encodeURIComponent(escPosPayload)));
+      return 'rawbt:base64,' + base64;
+    }
+
+    function openReceiptAndTriggerRawBT(tx, autoTrigger = true) {
+      state.currentReceiptTx = tx;
+      const plainText = buildPlainReceiptText(tx, state.settings);
+      const rawbtUri = buildRawBTUri(plainText);
+
+      document.getElementById('printArea').textContent = plainText;
+      const link = document.getElementById('rawbtIntentLink');
+      link.setAttribute('href', rawbtUri);
+      document.getElementById('receiptModal').classList.remove('hidden');
+
+      if (autoTrigger) {
+        try {
+          window.location.href = rawbtUri;
+        } catch (e) {
+          console.warn('RawBT URI trigger:', e);
+        }
+      }
+    }
+
+    // =========================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['kasir', 'riwayat', 'produk', 'pengaturan'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', active);
+        btn.classList.toggle('text-[#427DF8]', active);
+        btn.classList.toggle('bg-[#E8F0FF]', active);
+        btn.classList.toggle('text-[#6E7A9B]', !active);
+      });
+
+      updateFloatingCartBar();
+      if (tabName === 'riwayat') renderHistory();
+      if (tabName === 'produk') renderManageProducts();
+      if (tabName === 'pengaturan') renderSettingsForm();
+    }
+
+    function renderCategoryPills() {
+      const cats = ['Semua', ...new Set(state.products.map(p => p.category || 'Lainnya'))];
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = cats.map(c => {
+        const isActive = state.selectedCategory === c;
+        return `<button type="button" data-cat="${c}" class="cat-pill clay-pill ${isActive ? 'active' : 'bg-white text-[#526082]'} px-4 py-1.5 text-xs font-extrabold shrink-0">${c}</button>`;
+      }).join('');
+    }
+
+    function renderProductGrid() {
+      const q = state.searchProductQuery.trim().toLowerCase();
+      const filtered = state.products.filter(p => {
+        const matchCat = state.selectedCategory === 'Semua' || p.category === state.selectedCategory;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const grid = document.getElementById('productGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-2 clay-card p-6 text-center">
+            <p class="text-2xl mb-1">ðŸ”</p>
+            <p class="text-sm font-extrabold text-[#252E4A]">Produk tidak ditemukan</p>
+            <p class="text-xs font-semibold text-[#6E7A9B] mt-0.5">Coba kata kunci lain atau tambah produk baru</p>
+          </div>`;
         return;
       }
 
-      if ('caches' in window) {
-        try {
-          const cache = await caches.open(CACHE_NAME);
-          const response = await cache.match(SHARED_IMAGE_KEY);
-          if (response) {
-            const blob = await response.blob();
-            await cache.delete(SHARED_IMAGE_KEY);
-            if (params.has('shared')) {
-              window.history.replaceState({}, document.title, './index.html');
-            }
-            showAlert('Foto dari menu Bagikan Android diterima! Sedang membaca...', 'info');
-            loadImageFromBlob(blob, true);
-          }
-        } catch (err) {
-          console.error('Gagal membaca cache share:', err);
-        }
-      }
+      grid.innerHTML = filtered.map(p => {
+        const inCart = state.cart.find(c => c.productId === p.id);
+        const qty = inCart ? inCart.qty : 0;
+        const bgTint = p.color || CATEGORY_COLORS[p.category] || 'bg-[#E5F6FF]';
+        return `
+          <div class="clay-card p-3.5 flex flex-col justify-between relative transition-transform">
+            ${qty > 0 ? `<span class="absolute -top-2 -right-2 w-7 h-7 rounded-full clay-btn-blue text-xs font-black flex items-center justify-center shadow-md">${qty}</span>` : ''}
+            <button type="button" data-add-prod="${p.id}" class="text-left w-full focus:outline-none">
+              <div class="w-12 h-12 rounded-2xl ${bgTint} flex items-center justify-center text-2xl mb-2.5 shadow-inner">${p.emoji || 'ðŸ“¦'}</div>
+              <p class="text-xs font-extrabold text-[#6E7A9B]">${p.category || 'Umum'}</p>
+              <h3 class="text-sm font-black text-[#252E4A] leading-snug line-clamp-2 mt-0.5">${p.name}</h3>
+            </button>
+            <div class="mt-3 flex items-center justify-between gap-1">
+              <span class="text-sm font-black text-[#427DF8]">${formatRp(p.price)}</span>
+              ${qty > 0 ? `
+                <div class="flex items-center gap-1">
+                  <button type="button" data-dec-prod="${p.id}" class="clay-btn w-7 h-7 rounded-xl bg-[#FFE8EB] text-[#E04355] font-black text-sm flex items-center justify-center">-</button>
+                  <button type="button" data-add-prod="${p.id}" class="clay-btn w-7 h-7 rounded-xl bg-[#E4EEFF] text-[#356AE6] font-black text-sm flex items-center justify-center">+</button>
+                </div>
+              ` : `
+                <button type="button" data-add-prod="${p.id}" class="clay-btn clay-btn-blue w-8 h-8 rounded-xl text-sm font-black flex items-center justify-center">+</button>
+              `}
+            </div>
+          </div>`;
+      }).join('');
     }
 
-    function updateCharCount() {
-      charCount.textContent = `${resultText.value.length} karakter`;
-    }
+    function updateFloatingCartBar() {
+      const bar = document.getElementById('floatingCartBar');
+      const totalQty = state.cart.reduce((s, i) => s + i.qty, 0);
+      const totalAmt = state.cart.reduce((s, i) => s + (i.qty * i.price), 0);
 
-    // Event Listeners
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files?.[0]) loadImageFromBlob(e.target.files[0], true);
-    });
-
-    cameraInput.addEventListener('change', (e) => {
-      if (e.target.files?.[0]) loadImageFromBlob(e.target.files[0], true);
-    });
-
-    document.getElementById('rotateLeftBtn').addEventListener('click', () => {
-      rotation = (rotation - 90 + 360) % 360;
-      renderCanvas();
-    });
-
-    document.getElementById('rotateRightBtn').addEventListener('click', () => {
-      rotation = (rotation + 90) % 360;
-      renderCanvas();
-    });
-
-    document.getElementById('contrastBtn').addEventListener('click', () => {
-      highContrast = !highContrast;
-      renderCanvas();
-    });
-
-    document.getElementById('resetImgBtn').addEventListener('click', () => {
-      rotation = 0;
-      highContrast = false;
-      renderCanvas();
-    });
-
-    scanBtn.addEventListener('click', runOCR);
-    resultText.addEventListener('input', updateCharCount);
-
-    document.getElementById('copyBtn').addEventListener('click', async () => {
-      if (!resultText.value) return;
-      await navigator.clipboard.writeText(resultText.value);
-      showAlert('Teks berhasil disalin ke clipboard.', 'success');
-    });
-
-    document.getElementById('shareBtn').addEventListener('click', async () => {
-      if (!resultText.value) return;
-      if (navigator.share) {
-        await navigator.share({ title: 'Hasil BacaFoto OCR', text: resultText.value });
+      if (state.activeTab === 'kasir' && totalQty > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('cartCountBadge').textContent = totalQty;
+        document.getElementById('cartTotalText').textContent = formatRp(totalAmt);
       } else {
-        await navigator.clipboard.writeText(resultText.value);
-        showAlert('Fitur share tidak didukung, teks otomatis disalin.', 'info');
+        bar.classList.add('hidden');
       }
-    });
+    }
 
-    document.getElementById('clearBtn').addEventListener('click', () => {
-      resultText.value = '';
-      updateCharCount();
-      alertBox.classList.add('hidden');
-    });
+    // =========================================================
+    // 5. CHECKOUT LOGIC (NAMA PEMBELI, UANG, KEMBALIAN/HUTANG)
+    // =========================================================
+    function getCartTotal() {
+      return state.cart.reduce((s, i) => s + (i.qty * i.price), 0);
+    }
 
-    // Inisialisasi saat halaman dimuat & saat kembali fokus
-    window.addEventListener('load', async () => {
-      await registerSW();
-      await checkSharedPhoto();
-    });
-    window.addEventListener('focus', checkSharedPhoto);
+    function openCheckoutModal() {
+      if (state.cart.length === 0) return;
+      renderCheckoutItems();
+
+      const total = getCartTotal();
+      document.getElementById('checkoutTotalAmount').textContent = formatRp(total);
+      document.getElementById('checkoutBuyerName').value = '';
+      document.getElementById('checkoutPaidInput').value = total;
+      document.getElementById('checkoutNote').value = '';
+
+      // Recent buyer chips
+      const uniqueBuyers = [...new Set(
+        state.transactions
+          .map(t => t.buyerName)
+          .filter(n => n && n.toLowerCase() !== 'umum')
+      )].slice(0, 6);
+
+      document.getElementById('recentBuyersChips').innerHTML = uniqueBuyers.map(name =>
+        `<button type="button" data-pick-buyer="${name.replace(/"/g, '&quot;')}" class="clay-pill bg-white text-[#526082] px-3 py-1 text-[11px] font-bold shrink-0">${name}</button>`
+      ).join('');
+
+      updateCheckoutBalanceBox();
+      document.getElementById('checkoutModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function renderCheckoutItems() {
+      const container = document.getElementById('checkoutItemsList');
+      container.innerHTML = state.cart.map(item => `
+        <div class="clay-card-sm px-3 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-xl">${item.emoji || 'ðŸ“¦'}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-[#252E4A] truncate">${item.name}</p>
+              <p class="text-[11px] font-bold text-[#6E7A9B]">${formatRp(item.price)} x ${item.qty}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-co-dec="${item.productId}" class="clay-btn w-7 h-7 rounded-xl bg-[#FFE8EB] text-[#E04355] font-black text-xs">-</button>
+            <span class="text-xs font-black w-5 text-center">${item.qty}</span>
+            <button type="button" data-co-inc="${item.productId}" class="clay-btn w-7 h-7 rounded-xl bg-[#E4EEFF] text-[#356AE6] font-black text-xs">+</button>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('checkoutTotalAmount').textContent = formatRp(getCartTotal());
+      updateCheckoutBalanceBox();
+    }
+
+    function updateCheckoutBalanceBox() {
+      const total = getCartTotal();
+      const paid = Math.max(0, Number(document.getElementById('checkoutPaidInput').value) || 0);
+      const diff = paid - total;
+
+      const box = document.getElementById('checkoutBalanceBox');
+      const label = document.getElementById('checkoutBalanceLabel');
+      const hint = document.getElementById('checkoutStatusHint');
+      const val = document.getElementById('checkoutBalanceValue');
+
+      if (diff >= 0) {
+        box.className = 'clay-card-sm p-4 flex items-center justify-between bg-[#E3FBF2] text-[#0E7A58]';
+        label.textContent = 'Kembalian';
+        hint.textContent = 'Status: LUNAS';
+        val.textContent = formatRp(diff);
+      } else {
+        box.className = 'clay-card-sm p-4 flex items-center justify-between bg-[#FFE8EC] text-[#C8283C]';
+        label.textContent = 'Hutang / Kurang';
+        hint.textContent = 'Status: BELUM LUNAS (HUTANG)';
+        val.textContent = formatRp(Math.abs(diff));
+      }
+    }
+
+    async function finalizeCheckout(shouldPrint) {
+      if (state.cart.length === 0) return;
+      const total = getCartTotal();
+      const paid = Math.max(0, Number(document.getElementById('checkoutPaidInput').value) || 0);
+      const buyerName = document.getElementById('checkoutBuyerName').value.trim() || 'Umum';
+      const note = document.getElementById('checkoutNote').value.trim();
+      const diff = paid - total;
+
+      const tx = {
+        invoiceNo: generateInvoiceNo(),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        buyerName,
+        total,
+        paid,
+        changeOrDebt: diff,
+        status: diff >= 0 ? 'lunas' : 'hutang',
+        items: state.cart.map(c => ({ ...c })),
+        note
+      };
+
+      await saveTransactionRecord(tx);
+      state.transactions = await getAllTransactions();
+      state.cart = [];
+      document.getElementById('checkoutModal').classList.add('hidden');
+      renderProductGrid();
+      updateFloatingCartBar();
+      showToast('Transaksi disimpan ke Dexie.js!', 'âœ…');
+
+      if (shouldPrint) {
+        openReceiptAndTriggerRawBT(tx, true);
+      }
+    }
+
+    // =========================================================
+    // 6. RIWAYAT TRANSAKSI & EDIT TRANSAKSI
+    // =========================================================
+    function renderHistory() {
+      const txs = state.transactions;
+      const totalOmzet = txs.reduce((s, t) => s + (Number(t.total) || 0), 0);
+      const totalHutang = txs
+        .filter(t => (t.paid - t.total) < 0)
+        .reduce((s, t) => s + Math.abs(t.paid - t.total), 0);
+
+      document.getElementById('statOmzet').textContent = formatRp(totalOmzet);
+      document.getElementById('statCount').textContent = txs.length;
+      document.getElementById('statHutang').textContent = formatRp(totalHutang);
+
+      const q = state.searchHistoryQuery.trim().toLowerCase();
+      const filtered = txs.filter(t => {
+        const isHutang = (t.paid - t.total) < 0;
+        if (state.historyFilter === 'lunas' && isHutang) return false;
+        if (state.historyFilter === 'hutang' && !isHutang) return false;
+        if (q) {
+          const matchBuyer = (t.buyerName || '').toLowerCase().includes(q);
+          const matchInv = (t.invoiceNo || '').toLowerCase().includes(q);
+          return matchBuyer || matchInv;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById('historyList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="clay-card p-8 text-center">
+            <p class="text-3xl mb-2">ðŸ§¾</p>
+            <p class="text-sm font-black text-[#252E4A]">Belum ada transaksi</p>
+            <p class="text-xs font-semibold text-[#6E7A9B] mt-1">Transaksi dari tab Kasir akan muncul di sini dan bisa diedit kapan saja.</p>
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => {
+        const diff = (Number(t.paid) || 0) - (Number(t.total) || 0);
+        const isLunas = diff >= 0;
+        const badgeHtml = isLunas
+          ? `<span class="px-2.5 py-1 rounded-full bg-[#E2FBF2] text-[#118C65] text-[11px] font-black">Lunas â€¢ Kembali ${formatRp(diff)}</span>`
+          : `<span class="px-2.5 py-1 rounded-full bg-[#FFE8EC] text-[#D12F44] text-[11px] font-black">Hutang ${formatRp(Math.abs(diff))}</span>`;
+
+        const itemSummary = t.items.map(i => `${i.qty}x ${i.name}`).join(', ');
+
+        return `
+          <div class="clay-card p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-black text-[#252E4A]">${t.buyerName || 'Umum'}</span>
+                  <span class="text-[11px] font-bold text-[#6E7A9B]">${t.invoiceNo}</span>
+                </div>
+                <p class="text-[11px] font-semibold text-[#6E7A9B] mt-0.5">${formatDateTime(t.createdAt)}</p>
+              </div>
+              ${badgeHtml}
+            </div>
+
+            <p class="text-xs font-bold text-[#526082] bg-[#F4F7FF] px-3 py-2 rounded-2xl line-clamp-2">${itemSummary}</p>
+
+            ${t.note ? `<p class="text-[11px] font-bold text-[#8E6BFF] px-1">ðŸ“ ${t.note}</p>` : ''}
+
+            <div class="flex items-center justify-between pt-1 border-t border-[#EBF0FC]">
+              <div>
+                <p class="text-[11px] font-bold text-[#6E7A9B]">Total: <strong class="text-[#252E4A]">${formatRp(t.total)}</strong> â€¢ Bayar: <strong class="text-[#252E4A]">${formatRp(t.paid)}</strong></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-edit-tx="${t.id}" class="clay-btn clay-btn-yellow px-3 py-1.5 text-xs font-extrabold flex items-center gap-1">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  Edit
+                </button>
+                <button type="button" data-print-tx="${t.id}" class="clay-btn clay-btn-purple px-3 py-1.5 text-xs font-extrabold flex items-center gap-1">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  RawBT
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openEditTxModal(txId) {
+      const found = state.transactions.find(t => t.id === txId);
+      if (!found) return;
+      state.editingTx = JSON.parse(JSON.stringify(found));
+
+      document.getElementById('editTxInvoiceLabel').textContent = `${state.editingTx.invoiceNo} â€¢ ${formatDateTime(state.editingTx.createdAt)}`;
+      document.getElementById('editBuyerName').value = state.editingTx.buyerName || '';
+      document.getElementById('editPaidInput').value = state.editingTx.paid || 0;
+      document.getElementById('editTxNote').value = state.editingTx.note || '';
+
+      // Populate product dropdown
+      const sel = document.getElementById('editAddProductSelect');
+      sel.innerHTML = `<option value="">+ Tambah Produk...</option>` +
+        state.products.map(p => `<option value="${p.id}">${p.emoji || 'ðŸ“¦'} ${p.name} (${formatRp(p.price)})</option>`).join('');
+
+      renderEditTxItems();
+      document.getElementById('editTxModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function renderEditTxItems() {
+      const tx = state.editingTx;
+      if (!tx) return;
+      const list = document.getElementById('editTxItemsList');
+
+      if (tx.items.length === 0) {
+        list.innerHTML = `<p class="text-xs font-bold text-[#F9586B] text-center py-2">Minimal harus ada 1 item</p>`;
+      } else {
+        list.innerHTML = tx.items.map((item, idx) => `
+          <div class="clay-card-sm px-3 py-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-[#252E4A] truncate">${item.emoji || 'ðŸ“¦'} ${item.name}</p>
+              <p class="text-[11px] font-bold text-[#6E7A9B]">${formatRp(item.price)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-etx-dec="${idx}" class="clay-btn w-7 h-7 rounded-xl bg-[#FFE8EB] text-[#E04355] font-black text-xs">-</button>
+              <span class="text-xs font-black w-5 text-center">${item.qty}</span>
+              <button type="button" data-etx-inc="${idx}" class="clay-btn w-7 h-7 rounded-xl bg-[#E4EEFF] text-[#356AE6] font-black text-xs">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      tx.total = tx.items.reduce((s, i) => s + (i.qty * i.price), 0);
+      document.getElementById('editTxTotalAmount').textContent = formatRp(tx.total);
+      updateEditBalanceBox();
+    }
+
+    function updateEditBalanceBox() {
+      const tx = state.editingTx;
+      if (!tx) return;
+      const total = tx.total;
+      const paid = Math.max(0, Number(document.getElementById('editPaidInput').value) || 0);
+      const diff = paid - total;
+
+      const box = document.getElementById('editBalanceBox');
+      const label = document.getElementById('editBalanceLabel');
+      const hint = document.getElementById('editStatusHint');
+      const val = document.getElementById('editBalanceValue');
+
+      if (diff >= 0) {
+        box.className = 'clay-card-sm p-3.5 flex items-center justify-between bg-[#E3FBF2] text-[#0E7A58]';
+        label.textContent = 'Kembalian';
+        hint.textContent = 'Status: LUNAS';
+        val.textContent = formatRp(diff);
+      } else {
+        box.className = 'clay-card-sm p-3.5 flex items-center justify-between bg-[#FFE8EC] text-[#C8283C]';
+        label.textContent = 'Hutang / Kurang';
+        hint.textContent = 'Status: BELUM LUNAS';
+        val.textContent = formatRp(Math.abs(diff));
+      }
+    }
+
+    async function saveEditedTransaction() {
+      const tx = state.editingTx;
+      if (!tx) return;
+      if (tx.items.length === 0) {
+        showToast('Tambahkan minimal 1 item!', 'âš ï¸');
+        return;
+      }
+
+      tx.buyerName = document.getElementById('editBuyerName').value.trim() || 'Umum';
+      tx.paid = Math.max(0, Number(document.getElementById('editPaidInput').value) || 0);
+      tx.note = document.getElementById('editTxNote').value.trim();
+      tx.total = tx.items.reduce((s, i) => s + (i.qty * i.price), 0);
+      tx.changeOrDebt = tx.paid - tx.total;
+      tx.status = tx.changeOrDebt >= 0 ? 'lunas' : 'hutang';
+      tx.updatedAt = Date.now();
+
+      await saveTransactionRecord(tx);
+      state.transactions = await getAllTransactions();
+      document.getElementById('editTxModal').classList.add('hidden');
+      state.editingTx = null;
+      renderHistory();
+      showToast('Perubahan transaksi disimpan!', 'âœ…');
+    }
+
+    // =========================================================
+    // 7. PRODUK MANAGER & PENGATURAN
+    // =========================================================
+    function renderManageProducts() {
+      const container = document.getElementById('manageProductList');
+      if (state.products.length === 0) {
+        container.innerHTML = `<div class="clay-card p-6 text-center text-xs font-bold text-[#6E7A9B]">Belum ada produk. Tekan Tambah di atas.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.products.map(p => `
+        <div class="clay-card-sm p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl ${p.color || 'bg-[#E5F6FF]'} flex items-center justify-center text-xl shrink-0">${p.emoji || 'ðŸ“¦'}</div>
+            <div class="min-w-0">
+              <h4 class="text-sm font-black text-[#252E4A] truncate">${p.name}</h4>
+              <p class="text-xs font-bold text-[#427DF8]">${formatRp(p.price)} <span class="text-[#6E7A9B] font-semibold">â€¢ ${p.category}</span></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-edit-prod="${p.id}" class="clay-btn w-8 h-8 rounded-xl bg-[#FFF6D6] text-[#B87700] flex items-center justify-center">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-del-prod="${p.id}" class="clay-btn w-8 h-8 rounded-xl bg-[#FFE8EB] text-[#E04355] flex items-center justify-center">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openProductModal(prod = null) {
+      state.editingProductId = prod ? prod.id : null;
+      document.getElementById('productModalTitle').textContent = prod ? 'Edit Produk' : 'Tambah Produk';
+      document.getElementById('prodEmojiInput').value = prod ? (prod.emoji || 'ðŸ“¦') : 'ðŸ§';
+      document.getElementById('prodNameInput').value = prod ? prod.name : '';
+      document.getElementById('prodPriceInput').value = prod ? prod.price : '';
+      document.getElementById('prodCategoryInput').value = prod ? (prod.category || 'Minuman') : 'Minuman';
+      document.getElementById('productModal').classList.remove('hidden');
+    }
+
+    function renderSettingsForm() {
+      document.getElementById('setStoreName').value = state.settings.storeName || '';
+      document.getElementById('setStoreAddress').value = state.settings.storeAddress || '';
+      document.getElementById('setStorePhone').value = state.settings.storePhone || '';
+      document.getElementById('setPaperWidth').value = String(state.settings.paperWidth || 32);
+      document.getElementById('setReceiptFooter').value = state.settings.receiptFooter || '';
+    }
+
+    // =========================================================
+    // 8. EVENT LISTENERS & BOOTSTRAP
+    // =========================================================
+    function bindEvents() {
+      // Bottom Nav
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Product Search
+      const searchProd = document.getElementById('searchProductInput');
+      const clearSearchBtn = document.getElementById('btnClearSearchProduct');
+      searchProd.addEventListener('input', e => {
+        state.searchProductQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !state.searchProductQuery);
+        renderProductGrid();
+      });
+      clearSearchBtn.addEventListener('click', () => {
+        searchProd.value = '';
+        state.searchProductQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        renderProductGrid();
+      });
+
+      // Category Filter Delegation
+      document.getElementById('categoryPills').addEventListener('click', e => {
+        const btn = e.target.closest('.cat-pill');
+        if (!btn) return;
+        state.selectedCategory = btn.dataset.cat;
+        renderCategoryPills();
+        renderProductGrid();
+      });
+
+      // Product Grid Cart Actions
+      document.getElementById('productGrid').addEventListener('click', e => {
+        const addBtn = e.target.closest('[data-add-prod]');
+        const decBtn = e.target.closest('[data-dec-prod]');
+        if (addBtn) {
+          const id = Number(addBtn.dataset.addProd);
+          const prod = state.products.find(p => p.id === id);
+          if (!prod) return;
+          const existing = state.cart.find(c => c.productId === id);
+          if (existing) existing.qty += 1;
+          else state.cart.push({ productId: prod.id, name: prod.name, price: Number(prod.price), qty: 1, emoji: prod.emoji });
+          renderProductGrid();
+          updateFloatingCartBar();
+        } else if (decBtn) {
+          const id = Number(decBtn.dataset.decProd);
+          const idx = state.cart.findIndex(c => c.productId === id);
+          if (idx >= 0) {
+            state.cart[idx].qty -= 1;
+            if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+            renderProductGrid();
+            updateFloatingCartBar();
+          }
+        }
+      });
+
+      // Checkout Modal
+      document.getElementById('btnOpenCheckout').addEventListener('click', openCheckoutModal);
+      document.getElementById('btnCloseCheckout').addEventListener('click', () => {
+        document.getElementById('checkoutModal').classList.add('hidden');
+      });
+
+      document.getElementById('checkoutItemsList').addEventListener('click', e => {
+        const inc = e.target.closest('[data-co-inc]');
+        const dec = e.target.closest('[data-co-dec]');
+        if (inc) {
+          const item = state.cart.find(c => c.productId === Number(inc.dataset.coInc));
+          if (item) item.qty += 1;
+        } else if (dec) {
+          const idx = state.cart.findIndex(c => c.productId === Number(dec.dataset.coDec));
+          if (idx >= 0) {
+            state.cart[idx].qty -= 1;
+            if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+          }
+        } else return;
+
+        renderProductGrid();
+        updateFloatingCartBar();
+        if (state.cart.length === 0) {
+          document.getElementById('checkoutModal').classList.add('hidden');
+        } else {
+          renderCheckoutItems();
+        }
+      });
+
+      document.getElementById('recentBuyersChips').addEventListener('click', e => {
+        const chip = e.target.closest('[data-pick-buyer]');
+        if (chip) document.getElementById('checkoutBuyerName').value = chip.dataset.pickBuyer;
+      });
+
+      document.getElementById('checkoutPaidInput').addEventListener('input', updateCheckoutBalanceBox);
+      document.querySelectorAll('[data-quick-pay]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.quickPay;
+          document.getElementById('checkoutPaidInput').value = val === 'exact' ? getCartTotal() : Number(val);
+          updateCheckoutBalanceBox();
+        });
+      });
+
+      document.getElementById('btnSaveOnly').addEventListener('click', () => finalizeCheckout(false));
+      document.getElementById('btnSaveAndPrint').addEventListener('click', () => finalizeCheckout(true));
+
+      // History Search & Filters
+      document.getElementById('searchHistoryInput').addEventListener('input', e => {
+        state.searchHistoryQuery = e.target.value;
+        renderHistory();
+      });
+
+      document.getElementById('historyFilterPills').addEventListener('click', e => {
+        const btn = e.target.closest('[data-filter]');
+        if (!btn) return;
+        state.historyFilter = btn.dataset.filter;
+        document.querySelectorAll('#historyFilterPills [data-filter]').forEach(b => {
+          b.classList.toggle('active', b.dataset.filter === state.historyFilter);
+        });
+        renderHistory();
+      });
+
+      document.getElementById('historyList').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-tx]');
+        const printBtn = e.target.closest('[data-print-tx]');
+        if (editBtn) {
+          openEditTxModal(Number(editBtn.dataset.editTx));
+        } else if (printBtn) {
+          const tx = state.transactions.find(t => t.id === Number(printBtn.dataset.printTx));
+          if (tx) openReceiptAndTriggerRawBT(tx, true);
+        }
+      });
+
+      // Edit Transaction Modal
+      document.getElementById('btnCloseEditTx').addEventListener('click', () => {
+        document.getElementById('editTxModal').classList.add('hidden');
+        state.editingTx = null;
+      });
+
+      document.getElementById('editTxItemsList').addEventListener('click', e => {
+        if (!state.editingTx) return;
+        const inc = e.target.closest('[data-etx-inc]');
+        const dec = e.target.closest('[data-etx-dec]');
+        if (inc) {
+          const idx = Number(inc.dataset.etxInc);
+          state.editingTx.items[idx].qty += 1;
+        } else if (dec) {
+          const idx = Number(dec.dataset.etxDec);
+          state.editingTx.items[idx].qty -= 1;
+          if (state.editingTx.items[idx].qty <= 0) state.editingTx.items.splice(idx, 1);
+        } else return;
+        renderEditTxItems();
+      });
+
+      document.getElementById('editAddProductSelect').addEventListener('change', e => {
+        if (!state.editingTx || !e.target.value) return;
+        const prod = state.products.find(p => p.id === Number(e.target.value));
+        if (prod) {
+          const existing = state.editingTx.items.find(i => i.productId === prod.id || i.name === prod.name);
+          if (existing) existing.qty += 1;
+          else state.editingTx.items.push({ productId: prod.id, name: prod.name, price: Number(prod.price), qty: 1, emoji: prod.emoji });
+          renderEditTxItems();
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('editPaidInput').addEventListener('input', updateEditBalanceBox);
+      document.getElementById('btnEditExactPay').addEventListener('click', () => {
+        if (!state.editingTx) return;
+        document.getElementById('editPaidInput').value = state.editingTx.total;
+        updateEditBalanceBox();
+      });
+
+      document.getElementById('btnSaveEditTx').addEventListener('click', saveEditedTransaction);
+      document.getElementById('btnDeleteEditTx').addEventListener('click', () => {
+        if (!state.editingTx) return;
+        const targetId = state.editingTx.id;
+        openConfirm('Hapus Transaksi?', `Nota ${state.editingTx.invoiceNo} akan dihapus permanen dari Dexie.js.`, async () => {
+          await deleteTransactionRecord(targetId);
+          state.transactions = await getAllTransactions();
+          document.getElementById('editTxModal').classList.add('hidden');
+          state.editingTx = null;
+          renderHistory();
+          showToast('Transaksi dihapus', 'ðŸ—‘ï¸');
+        });
+      });
+
+      // Product Manager
+      document.getElementById('btnOpenAddProduct').addEventListener('click', () => openProductModal(null));
+      document.getElementById('btnCloseProductModal').addEventListener('click', () => {
+        document.getElementById('productModal').classList.add('hidden');
+      });
+
+      document.querySelectorAll('.emoji-pick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('prodEmojiInput').value = btn.textContent.trim();
+        });
+      });
+
+      document.getElementById('btnSaveProduct').addEventListener('click', async () => {
+        const name = document.getElementById('prodNameInput').value.trim();
+        const price = Math.max(0, Number(document.getElementById('prodPriceInput').value) || 0);
+        const category = document.getElementById('prodCategoryInput').value;
+        const emoji = document.getElementById('prodEmojiInput').value.trim() || 'ðŸ“¦';
+
+        if (!name) {
+          showToast('Nama produk wajib diisi!', 'âš ï¸');
+          return;
+        }
+
+        const record = {
+          name,
+          price,
+          category,
+          emoji,
+          color: CATEGORY_COLORS[category] || 'bg-[#E5F6FF]'
+        };
+        if (state.editingProductId) record.id = state.editingProductId;
+
+        await saveProductRecord(record);
+        state.products = await getAllProducts();
+        document.getElementById('productModal').classList.add('hidden');
+        renderCategoryPills();
+        renderProductGrid();
+        renderManageProducts();
+        showToast('Produk tersimpan!', 'âœ…');
+      });
+
+      document.getElementById('manageProductList').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-prod]');
+        const delBtn = e.target.closest('[data-del-prod]');
+        if (editBtn) {
+          const prod = state.products.find(p => p.id === Number(editBtn.dataset.editProd));
+          if (prod) openProductModal(prod);
+        } else if (delBtn) {
+          const id = Number(delBtn.dataset.delProd);
+          const prod = state.products.find(p => p.id === id);
+          openConfirm('Hapus Produk?', `Hapus "${prod ? prod.name : 'produk'}" dari daftar?`, async () => {
+            await deleteProductRecord(id);
+            state.products = await getAllProducts();
+            renderCategoryPills();
+            renderProductGrid();
+            renderManageProducts();
+            showToast('Produk dihapus', 'ðŸ—‘ï¸');
+          });
+        }
+      });
+
+      // Settings & RawBT
+      document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+        const updated = {
+          storeName: document.getElementById('setStoreName').value.trim() || 'KasirCeria',
+          storeAddress: document.getElementById('setStoreAddress').value.trim(),
+          storePhone: document.getElementById('setStorePhone').value.trim(),
+          paperWidth: Number(document.getElementById('setPaperWidth').value) || 32,
+          receiptFooter: document.getElementById('setReceiptFooter').value.trim()
+        };
+        await saveStoreSettings(updated);
+        state.settings = updated;
+        showToast('Pengaturan toko disimpan!', 'âœ…');
+      });
+
+      document.getElementById('btnTestRawBT').addEventListener('click', () => {
+        const dummyTx = {
+          invoiceNo: 'TES-RAWBT',
+          createdAt: Date.now(),
+          buyerName: 'Tes Printer',
+          total: 15000,
+          paid: 20000,
+          items: [{ name: 'Tes Cetak Struk', price: 15000, qty: 1 }],
+          note: 'Koneksi RawBT berhasil!'
+        };
+        openReceiptAndTriggerRawBT(dummyTx, true);
+      });
+
+      document.getElementById('btnExportBackup').addEventListener('click', () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          products: state.products,
+          transactions: state.transactions
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kasirceria-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON diunduh!', 'ðŸ“¥');
+      });
+
+      const restoreInput = document.getElementById('restoreFileInput');
+      document.getElementById('btnUploadRestore').addEventListener('click', () => {
+        restoreInput.click();
+      });
+
+      restoreInput.addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            const rawProducts = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.products) ? parsed.products : null);
+            if (!rawProducts || rawProducts.length === 0) {
+              showToast('File JSON tidak berisi daftar produk!', 'âš ï¸');
+              return;
+            }
+
+            const cleanProducts = rawProducts
+              .filter(p => p && typeof p.name === 'string' && p.name.trim())
+              .map(p => ({
+                name: p.name.trim(),
+                category: p.category || 'Lainnya',
+                price: Math.max(0, Number(p.price) || 0),
+                emoji: p.emoji || 'ðŸ“¦',
+                color: p.color || CATEGORY_COLORS[p.category] || 'bg-[#E5F6FF]'
+              }));
+
+            if (cleanProducts.length === 0) {
+              showToast('Format produk tidak valid!', 'âš ï¸');
+              return;
+            }
+
+            const hasTx = !Array.isArray(parsed) && Array.isArray(parsed.transactions);
+            const hasSettings = !Array.isArray(parsed) && parsed.settings && typeof parsed.settings === 'object';
+            const msg = hasTx
+              ? `Ditemukan ${cleanProducts.length} produk dan ${parsed.transactions.length} transaksi. Data saat ini akan diganti dengan file backup.`
+              : `Ditemukan ${cleanProducts.length} produk. Daftar produk saat ini akan diganti dengan file ini.`;
+
+            openConfirm('Restore Data Produk?', msg, async () => {
+              if (useMemoryFallback) {
+                memStore.products = cleanProducts.map((p, idx) => ({ ...p, id: idx + 1 }));
+                if (hasTx) memStore.transactions = parsed.transactions;
+                if (hasSettings) memStore.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+              } else {
+                await db.products.clear();
+                await db.products.bulkAdd(cleanProducts);
+                if (hasTx) {
+                  await db.transactions.clear();
+                  const cleanTx = parsed.transactions.map(({ id, ...rest }) => rest);
+                  if (cleanTx.length > 0) await db.transactions.bulkAdd(cleanTx);
+                }
+                if (hasSettings) {
+                  await saveStoreSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
+                }
+              }
+
+              state.products = await getAllProducts();
+              state.transactions = await getAllTransactions();
+              state.settings = await getStoreSettings();
+              state.cart = [];
+              state.selectedCategory = 'Semua';
+
+              renderCategoryPills();
+              renderProductGrid();
+              renderManageProducts();
+              renderSettingsForm();
+              updateFloatingCartBar();
+              showToast(`${cleanProducts.length} produk berhasil direstore!`, 'âœ…');
+            });
+          } catch (err) {
+            console.error(err);
+            showToast('Gagal membaca file JSON!', 'âŒ');
+          } finally {
+            restoreInput.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Receipt Modal Actions
+      document.getElementById('btnCloseReceipt').addEventListener('click', () => {
+        document.getElementById('receiptModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnCopyReceipt').addEventListener('click', async () => {
+        const text = document.getElementById('printArea').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Teks nota disalin!', 'ðŸ“‹');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Teks nota disalin!', 'ðŸ“‹');
+        }
+      });
+
+      document.getElementById('btnSystemPrint').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Confirm Modal
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        state.confirmCallback = null;
+      });
+      document.getElementById('btnConfirmOk').addEventListener('click', async () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+        if (typeof state.confirmCallback === 'function') {
+          const cb = state.confirmCallback;
+          state.confirmCallback = null;
+          await cb();
+        }
+      });
+    }
+
+    // =========================================================
+    // 9. DEVICE ID, FIREBASE AUTH & FIRESTORE DEVICE_LOCKS
+    // =========================================================
+    async function getKvSetting(key, fallback = null) {
+      if (useMemoryFallback) return memStore.settings[key] !== undefined ? memStore.settings[key] : fallback;
+      const row = await db.settings.get(key);
+      return row ? row.value : fallback;
+    }
+
+    async function setKvSetting(key, value) {
+      if (useMemoryFallback) {
+        memStore.settings[key] = value;
+        return;
+      }
+      await db.settings.put({ key, value });
+    }
+
+    async function ensureDeviceId() {
+      let id = await getKvSetting('device_id', null);
+      if (!id) {
+        const raw = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
+        id = 'HP-' + raw.toUpperCase().slice(0, 12);
+        await setKvSetting('device_id', id);
+      }
+      state.deviceId = id;
+      document.getElementById('authDeviceIdBadge').textContent = id;
+      document.getElementById('settingsDeviceId').textContent = id;
+    }
+
+    function showAuthError(msg) {
+      const box = document.getElementById('authErrorBox');
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+      } else {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function showAppShell() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      updateAccountSettingsUI();
+    }
+
+    function showAuthScreen(errorMsg = '') {
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      showAuthError(errorMsg);
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function updateAccountSettingsUI() {
+      const emailEl = document.getElementById('settingsAccountEmail');
+      const unlockBtn = document.getElementById('btnUnlockThisDevice');
+      if (state.currentUser) {
+        emailEl.textContent = state.currentUser.email + ' (Terkunci di HP ini)';
+        unlockBtn.classList.remove('hidden');
+      } else if (state.localDemoMode) {
+        emailEl.textContent = 'Mode Lokal (Tanpa Firebase)';
+        unlockBtn.classList.add('hidden');
+      } else {
+        emailEl.textContent = 'Belum Login';
+        unlockBtn.classList.add('hidden');
+      }
+    }
+
+    async function verifyOrBindDeviceLock(user) {
+      const lockRef = fbStore.collection('device_locks').doc(user.uid);
+      const sessionToken = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+      try {
+        const snap = await lockRef.get();
+        if (!snap.exists) {
+          await lockRef.set({
+            deviceId: state.deviceId,
+            email: user.email || '',
+            sessionToken,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          await setKvSetting('verified_uid', user.uid);
+        } else {
+          const data = snap.data() || {};
+          if (data.deviceId && data.deviceId !== state.deviceId) {
+            await fbAuth.signOut();
+            state.currentUser = null;
+            showAuthScreen(`Akses ditolak: Akun ini sudah terkunci di perangkat lain (${data.deviceId}). 1 akun hanya bisa dipakai di 1 HP.`);
+            return false;
+          }
+          await lockRef.set({
+            deviceId: state.deviceId,
+            email: user.email || '',
+            sessionToken,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+          await setKvSetting('verified_uid', user.uid);
+        }
+
+        // Realtime listener: jika admin melepas/mengganti deviceId dari Firestore
+        if (deviceLockUnsub) deviceLockUnsub();
+        deviceLockUnsub = lockRef.onSnapshot(async docSnap => {
+          if (!state.currentUser) return;
+          if (!docSnap.exists) {
+            await fbAuth.signOut();
+            state.currentUser = null;
+            showAuthScreen('Kunci perangkat dilepas oleh admin. Silakan masuk kembali.');
+            return;
+          }
+          const latest = docSnap.data() || {};
+          if (latest.deviceId && latest.deviceId !== state.deviceId) {
+            await fbAuth.signOut();
+            state.currentUser = null;
+            showAuthScreen(`Akun dipindahkan ke perangkat lain (${latest.deviceId}).`);
+          }
+        });
+
+        return true;
+      } catch (err) {
+        console.warn('Firestore device_locks check:', err);
+        const lastVerifiedUid = await getKvSetting('verified_uid', null);
+        if (!navigator.onLine && lastVerifiedUid === user.uid) {
+          showToast('Mode offline: akses kasir Dexie.js tetap aktif', 'ðŸ“¶');
+          return true;
+        }
+        await fbAuth.signOut();
+        state.currentUser = null;
+        showAuthScreen('Gagal memverifikasi kunci perangkat Firestore: ' + (err.message || 'Cek aturan Firestore'));
+        return false;
+      }
+    }
+
+    async function initFirebaseLayer() {
+      if (!FIREBASE_CONFIG.apiKey || typeof firebase === 'undefined') {
+        state.firebaseReady = false;
+        showAuthScreen('Isi FIREBASE_CONFIG di dalam kode HTML terlebih dahulu agar login Firebase aktif.');
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        fbAuth = firebase.auth();
+        fbStore = firebase.firestore();
+        state.firebaseReady = true;
+
+        fbAuth.onAuthStateChanged(async user => {
+          if (!user) {
+            state.currentUser = null;
+            if (deviceLockUnsub) { deviceLockUnsub(); deviceLockUnsub = null; }
+            showAuthScreen();
+            return;
+          }
+          state.currentUser = user;
+          const ok = await verifyOrBindDeviceLock(user);
+          if (ok) {
+            showAppShell();
+          }
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        state.firebaseReady = false;
+        showAuthScreen('Konfigurasi Firebase tidak valid: ' + err.message);
+      }
+    }
+
+    function bindAuthEvents() {
+      document.getElementById('btnAuthSubmit').addEventListener('click', async () => {
+        if (!state.firebaseReady || !fbAuth) {
+          showAuthError('Isi FIREBASE_CONFIG (apiKey, authDomain, projectId, dll) di dalam kode HTML terlebih dahulu.');
+          return;
+        }
+        const email = document.getElementById('authEmailInput').value.trim();
+        const pass = document.getElementById('authPasswordInput').value;
+        if (!email || !pass) {
+          showAuthError('Masukkan email dan sandi yang terdaftar di Firebase.');
+          return;
+        }
+        showAuthError('');
+        try {
+          await fbAuth.signInWithEmailAndPassword(email, pass);
+        } catch (err) {
+          showAuthError(err.message || 'Email atau sandi salah.');
+        }
+      });
+
+      document.getElementById('btnCopyDeviceId').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(state.deviceId);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = state.deviceId;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast('Device ID disalin!', 'ðŸ“‹');
+      });
+
+      document.getElementById('btnLogoutAccount').addEventListener('click', async () => {
+        if (fbAuth && state.currentUser) {
+          if (deviceLockUnsub) { deviceLockUnsub(); deviceLockUnsub = null; }
+          await fbAuth.signOut();
+        }
+        state.currentUser = null;
+        showAuthScreen();
+        showToast('Berhasil keluar akun', 'ðŸ‘‹');
+      });
+
+      document.getElementById('btnUnlockThisDevice').addEventListener('click', () => {
+        if (!state.currentUser || !fbStore) return;
+        openConfirm('Lepas Kunci HP Ini?', 'Akun akan dilepas dari HP ini agar bisa dipakai login di HP baru, lalu Anda akan logout.', async () => {
+          try {
+            if (deviceLockUnsub) { deviceLockUnsub(); deviceLockUnsub = null; }
+            await fbStore.collection('device_locks').doc(state.currentUser.uid).delete();
+            await setKvSetting('verified_uid', null);
+            await fbAuth.signOut();
+            state.currentUser = null;
+            showAuthScreen('Kunci perangkat berhasil dilepas. Silakan login di HP baru.');
+          } catch (err) {
+            showToast('Gagal melepas kunci: ' + err.message, 'âŒ');
+          }
+        });
+      });
+    }
+
+    async function bootstrap() {
+      await initDatabase();
+      await ensureDeviceId();
+      state.products = await getAllProducts();
+      state.transactions = await getAllTransactions();
+      state.settings = await getStoreSettings();
+
+      renderCategoryPills();
+      renderProductGrid();
+      bindEvents();
+      bindAuthEvents();
+      await initFirebaseLayer();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', bootstrap);
   </script>
 </body>
 </html>
